@@ -1,0 +1,10 @@
+{
+  "name": "Solo buone notizie",
+  "short_name": "Buone notizie",
+  "lang": "it-IT",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": []
+}

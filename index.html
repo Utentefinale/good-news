@@ -4,28 +4,58 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Solo buone notizie</title>
+  <meta name="theme-color" content="#fffdf8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Buone notizie" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header>
-    <h1>Solo buone notizie</h1>
+    <div class="topbar-shell">
+      <a class="brand" href="./" aria-label="Solo buone notizie, home">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <span class="brand-copy">
+          <span class="brand-name">Solo buone notizie</span>
+          <span class="brand-tagline">Il lato che vale la pena leggere</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <label class="topic-control">
+          <span class="control-label">Argomento</span>
+          <select id="topic" aria-label="Argomento">
+            <option value="tecnologia">Tecnologia</option>
+            <option value="scienza">Scienza</option>
+            <option value="italia">Italia</option>
+            <option value="mondo">Mondo</option>
+            <option value="salute">Salute</option>
+          </select>
+        </label>
+        <button id="filtersBtn" class="secondary-button icon-button" type="button" aria-label="Mostra parole da silenziare" title="Parole da silenziare" aria-expanded="false">
+          <svg class="filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+        </button>
+        <button id="searchBtn" class="search-button" type="button">Cerca</button>
+      </div>
+    </div>
+    <div id="filtersPanel" class="filters-panel" hidden>
+      <label for="exclude">Parole da escludere</label>
+      <input type="text" id="exclude" placeholder="Separate da virgola" value="morto, morti, guerra, guerre, violenza, ucciso, uccisi, rissa, calcio, sport, addio, morte" />
+    </div>
   </header>
 
   <main>
-    <section class="controls">
-      <select id="topic" aria-label="Argomento">
-        <option value="tecnologia">Tecnologia</option>
-        <option value="scienza">Scienza</option>
-        <option value="italia">Italia</option>
-        <option value="mondo">Mondo</option>
-        <option value="salute">Salute</option>
-      </select>
-      <input type="text" id="exclude" placeholder="Parole da escludere (separate da virgola)" value="morto, morti, guerra, guerre, violenza, ucciso, uccisi, rissa, calcio, sport, addio, morte" />
-      <button id="searchBtn">Cerca</button>
-    </section>
     <section id="newsContainer"></section>
   </main>
+  <div id="cardMenu" class="card-menu" hidden>
+    <button id="muteSourceBtn" type="button">Silenzia questa fonte</button>
+  </div>
 
   <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  </script>
 </body>
 </html>

@@ -8,6 +8,7 @@ if (!isset($_GET['url'])) {
 }
 
 $url = $_GET['url'];
+$sourceUrl = $_GET['source'] ?? '';
 
 // Scarica un contenuto e conserva l'URL raggiunto dopo gli eventuali redirect.
 function fetchUrl($url) {
@@ -15,6 +16,9 @@ function fetchUrl($url) {
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
     curl_setopt($ch, CURLOPT_MAXREDIRS, 10);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
+    curl_setopt($ch, CURLOPT_ENCODING, '');
     // Senza uno user agent Google News può restituire la propria pagina invece
     // di reindirizzare alla testata che ha pubblicato l'articolo.
     curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (compatible; GoodNews/1.0)');
@@ -58,9 +62,54 @@ function getSocialImage($html) {
         }
     }
 
-    $image = $xpath->evaluate('string((//link[@rel="image_src"]/@href | //*[@itemprop="image"]/@content | //*[@itemprop="image"]/@src)[1])');
+    $image = $xpath->evaluate('string((//link[@rel="image_src"]/@href | //*[@itemprop="image"]/@content | //*[@itemprop="image"]/@src | //img[@data-src]/@data-src | //img[@data-lazy-src]/@data-lazy-src | //img/@src)[1])');
     if ($image !== '') {
         return html_entity_decode($image, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    foreach ($xpath->query('//script[@type="application/ld+json"]') as $script) {
+        $json = json_decode($script->textContent, true);
+        $images = $json['image'] ?? ($json['thumbnailUrl'] ?? null);
+        if (is_string($images) && $images !== '') {
+            return $images;
+        }
+        if (is_array($images)) {
+            $image = $images['url'] ?? ($images[0] ?? null);
+            if (is_string($image) && $image !== '') {
+                return $image;
+            }
+        }
+    }
+
+    return null;
+}
+
+function isImageContentType($contentType) {
+    return $contentType && stripos($contentType, 'image/') === 0;
+}
+
+function getSourceFallbackImage($url) {
+    $host = parse_url($url, PHP_URL_HOST);
+    return $host ? 'https://www.google.com/s2/favicons?domain=' . rawurlencode($host) . '&sz=256' : null;
+}
+
+function getImageFromPage($html, $baseUrl) {
+    $image = getSocialImage($html);
+    if ($image) {
+        return absoluteUrl($image, $baseUrl);
+    }
+
+    libxml_use_internal_errors(true);
+    $document = new DOMDocument();
+    $document->loadHTML($html);
+    $xpath = new DOMXPath($document);
+    foreach ($xpath->query('//img') as $imageNode) {
+        $candidate = $imageNode->getAttribute('data-src')
+            ?: $imageNode->getAttribute('data-lazy-src')
+            ?: $imageNode->getAttribute('src');
+        if ($candidate && !preg_match('/data:image|logo|avatar|icon/i', $candidate)) {
+            return absoluteUrl($candidate, $baseUrl);
+        }
     }
 
     return null;
@@ -136,18 +185,28 @@ function absoluteUrl($url, $baseUrl) {
 // Se è richiesta un'immagine Open Graph
 if (isset($_GET['type']) && $_GET['type'] === 'ogimage') {
     $article = fetchUrl($url);
-    if (!$article) {
+    $source = $sourceUrl ? fetchUrl($sourceUrl) : null;
+    if (!$article && !$source) {
         echo json_encode(["error" => "Impossibile scaricare l'URL"]);
         exit;
     }
 
-    // Non usare i metadati della pagina di Google News: contengono il suo logo.
-    $canonicalUrl = getCanonicalUrl($article['body'], $article['url']);
-    $image = isGoogleNewsUrl($article['url']) ? null : absoluteUrl(getSocialImage($article['body']), $canonicalUrl ?: $article['url']);
+    $article = $article ?: $source;
+    $canonicalUrl = isGoogleNewsUrl($article['url']) ? '' : getCanonicalUrl($article['body'], $article['url']);
+    $image = isGoogleNewsUrl($article['url']) ? null : getImageFromPage($article['body'], $canonicalUrl ?: $article['url']);
+    if (!$image && $source && !isGoogleNewsUrl($source['url'])) {
+        $image = getImageFromPage($source['body'], $source['url']);
+    }
+    $fallbackImage = $image ?: getSourceFallbackImage($source['url'] ?? $article['url']);
+    $content = isGoogleNewsUrl($article['url']) ? '' : getArticleContent($article['body']);
+    if (!$content && $source && !isGoogleNewsUrl($source['url'])) {
+        $content = getArticleContent($source['body']);
+    }
     echo json_encode([
         "image" => $image,
+        "fallbackImage" => $fallbackImage,
         "articleUrl" => $canonicalUrl ?: $article['url'],
-        "content" => getArticleContent($article['body']),
+        "content" => $content,
     ]);
     exit;
 }
@@ -158,7 +217,12 @@ if (isset($_GET['type']) && $_GET['type'] === 'image') {
         http_response_code(404);
         exit;
     }
-    header('Content-Type: ' . ($image['contentType'] ?: 'image/jpeg'));
+    if (!isImageContentType($image['contentType'])) {
+        http_response_code(415);
+        exit;
+    }
+    header('Cache-Control: public, max-age=86400');
+    header('Content-Type: ' . $image['contentType']);
     echo $image['body'];
     exit;
 }
