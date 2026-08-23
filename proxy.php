@@ -27,10 +27,12 @@ function fetchUrl($url) {
         return null;
     }
     $effectiveUrl = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+    $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
     curl_close($ch);
     return [
         'body' => $result,
         'url' => $effectiveUrl,
+        'contentType' => $contentType,
     ];
 }
 
@@ -56,7 +58,79 @@ function getSocialImage($html) {
         }
     }
 
+    $image = $xpath->evaluate('string((//link[@rel="image_src"]/@href | //*[@itemprop="image"]/@content | //*[@itemprop="image"]/@src)[1])');
+    if ($image !== '') {
+        return html_entity_decode($image, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
     return null;
+}
+
+function getCanonicalUrl($html, $baseUrl) {
+    libxml_use_internal_errors(true);
+    $document = new DOMDocument();
+    $document->loadHTML($html);
+    $xpath = new DOMXPath($document);
+    $canonical = $xpath->evaluate('string((//link[translate(@rel, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "canonical"]/@href | //meta[@property="og:url"]/@content)[1])');
+    return absoluteUrl(html_entity_decode($canonical, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $baseUrl);
+}
+
+function getArticleContent($html) {
+    libxml_use_internal_errors(true);
+    $document = new DOMDocument();
+    $document->loadHTML($html);
+    $xpath = new DOMXPath($document);
+
+    foreach ($xpath->query('//script|//style|//nav|//header|//footer|//aside') as $node) {
+        $node->parentNode->removeChild($node);
+    }
+
+    $containers = $xpath->query('//article | //main | //*[@itemprop="articleBody"]');
+    $paragraphs = [];
+    foreach ($containers as $container) {
+        foreach ($xpath->query('.//p', $container) as $paragraph) {
+            $text = trim(preg_replace('/\s+/', ' ', $paragraph->textContent));
+            if (mb_strlen($text) >= 40) {
+                $paragraphs[] = $text;
+            }
+        }
+        if (count($paragraphs) >= 3) {
+            break;
+        }
+    }
+
+    if (count($paragraphs) < 3) {
+        $paragraphs = [];
+        foreach ($xpath->query('//p') as $paragraph) {
+            $text = trim(preg_replace('/\s+/', ' ', $paragraph->textContent));
+            if (mb_strlen($text) >= 40) {
+                $paragraphs[] = $text;
+            }
+        }
+    }
+
+    return implode("\n\n", array_unique($paragraphs));
+}
+
+function absoluteUrl($url, $baseUrl) {
+    if (!$url || preg_match('/^https?:\/\//i', $url)) {
+        return $url;
+    }
+
+    $base = parse_url($baseUrl);
+    if (!$base || empty($base['scheme']) || empty($base['host'])) {
+        return $url;
+    }
+
+    if (strpos($url, '//') === 0) {
+        return $base['scheme'] . ':' . $url;
+    }
+
+    $path = strpos($url, '/') === 0
+        ? $url
+        : rtrim(dirname($base['path'] ?? '/'), '/') . '/' . $url;
+
+    return $base['scheme'] . '://' . $base['host'] . $path;
 }
 
 // Se è richiesta un'immagine Open Graph
@@ -68,11 +142,24 @@ if (isset($_GET['type']) && $_GET['type'] === 'ogimage') {
     }
 
     // Non usare i metadati della pagina di Google News: contengono il suo logo.
-    $image = isGoogleNewsUrl($article['url']) ? null : getSocialImage($article['body']);
+    $canonicalUrl = getCanonicalUrl($article['body'], $article['url']);
+    $image = isGoogleNewsUrl($article['url']) ? null : absoluteUrl(getSocialImage($article['body']), $canonicalUrl ?: $article['url']);
     echo json_encode([
         "image" => $image,
-        "articleUrl" => $article['url'],
+        "articleUrl" => $canonicalUrl ?: $article['url'],
+        "content" => getArticleContent($article['body']),
     ]);
+    exit;
+}
+
+if (isset($_GET['type']) && $_GET['type'] === 'image') {
+    $image = fetchUrl($url);
+    if (!$image || !$image['body']) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: ' . ($image['contentType'] ?: 'image/jpeg'));
+    echo $image['body'];
     exit;
 }
 
