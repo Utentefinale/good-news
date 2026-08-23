@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo buone notizie</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Solo buone notizie</h1>
+  </header>
+
+  <main>
+    <section class="controls">
+      <select id="topic" aria-label="Argomento">
+        <option value="tecnologia">Tecnologia</option>
+        <option value="scienza">Scienza</option>
+        <option value="italia">Italia</option>
+        <option value="mondo">Mondo</option>
+        <option value="salute">Salute</option>
+      </select>
+      <input type="text" id="exclude" placeholder="Parole da escludere (separate da virgola)" value="morto, morti, guerra, guerre, violenza, ucciso, uccisi, rissa, calcio, sport, addio, morte" />
+      <button id="searchBtn">Cerca</button>
+    </section>
+    <section id="newsContainer"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
