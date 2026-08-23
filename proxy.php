@@ -161,6 +161,31 @@ function getArticleContent($html) {
     return implode("\n\n", array_unique($paragraphs));
 }
 
+function getArticleDescription($html, $articleContent) {
+    libxml_use_internal_errors(true);
+    $document = new DOMDocument();
+    $document->loadHTML($html);
+    $xpath = new DOMXPath($document);
+    $description = $xpath->evaluate('string((//meta[@name="description"]/@content | //meta[@property="og:description"]/@content | //meta[@name="twitter:description"]/@content)[1])');
+    $description = trim(preg_replace('/\s+/', ' ', html_entity_decode($description, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    if ($description !== '') return $description;
+    $paragraphs = preg_split('/\n\s*\n/', $articleContent);
+    return trim($paragraphs[0] ?? '');
+}
+
+function getSourceReliability($url) {
+    $host = strtolower(preg_replace('/^www\./', '', parse_url($url, PHP_URL_HOST) ?? ''));
+    $trusted = ['ansa.it', 'agi.it', 'adnkronos.com', 'bbc.com', 'corriere.it', 'ilpost.it', 'ilsole24ore.com', 'lastampa.it', 'repubblica.it', 'rai.it', 'reuters.com', 'sky.it'];
+    $unreliable = ['lercio.it'];
+    foreach ($trusted as $domain) {
+        if ($host === $domain || substr($host, -strlen('.' . $domain)) === '.' . $domain) return 'reliable';
+    }
+    foreach ($unreliable as $domain) {
+        if ($host === $domain || substr($host, -strlen('.' . $domain)) === '.' . $domain) return 'unreliable';
+    }
+    return 'unknown';
+}
+
 function absoluteUrl($url, $baseUrl) {
     if (!$url || preg_match('/^https?:\/\//i', $url)) {
         return $url;
@@ -202,11 +227,16 @@ if (isset($_GET['type']) && $_GET['type'] === 'ogimage') {
     if (!$content && $source && !isGoogleNewsUrl($source['url'])) {
         $content = getArticleContent($source['body']);
     }
+    $description = isGoogleNewsUrl($article['url']) ? '' : getArticleDescription($article['body'], $content);
+    if (!$description && $source && !isGoogleNewsUrl($source['url'])) $description = getArticleDescription($source['body'], $content);
+    $sourceForRating = $source['url'] ?? $article['url'];
     echo json_encode([
         "image" => $image,
         "fallbackImage" => $fallbackImage,
         "articleUrl" => $canonicalUrl ?: $article['url'],
+        "description" => $description,
         "content" => $content,
+        "reliability" => getSourceReliability($sourceForRating),
     ]);
     exit;
 }

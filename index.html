@@ -9,51 +9,63 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Buone notizie" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <div class="topbar-shell">
-      <a class="brand" href="./" aria-label="Solo buone notizie, home">
+  <header class="sticky-top">
+    <nav class="navbar navbar-expand-lg bg-body border-bottom shadow-sm">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="./" aria-label="Solo buone notizie, home">
         <span class="brand-mark" aria-hidden="true">+</span>
-        <span class="brand-copy">
-          <span class="brand-name">Solo buone notizie</span>
-          <span class="brand-tagline">Il lato che vale la pena leggere</span>
+        <span>
+          <span class="brand-name d-block">Solo buone notizie</span>
+          <small class="brand-tagline d-block">Il lato che vale la pena leggere</small>
         </span>
-      </a>
-      <div class="topbar-actions">
-        <label class="topic-control">
-          <span class="control-label">Argomento</span>
-          <select id="topic" aria-label="Argomento">
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#newsNavigation" aria-controls="newsNavigation" aria-expanded="false" aria-label="Apri navigazione">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="newsNavigation">
+          <div class="ms-auto d-flex flex-column flex-lg-row align-items-stretch align-items-lg-end gap-2 pt-3 pt-lg-0">
+            <div>
+              <label class="form-label small text-uppercase fw-semibold text-secondary mb-1" for="topic">Argomento</label>
+              <select id="topic" class="form-select form-select-sm" aria-label="Argomento">
             <option value="tecnologia">Tecnologia</option>
             <option value="scienza">Scienza</option>
             <option value="italia">Italia</option>
             <option value="mondo">Mondo</option>
             <option value="salute">Salute</option>
-          </select>
-        </label>
-        <button id="filtersBtn" class="secondary-button icon-button" type="button" aria-label="Mostra parole da silenziare" title="Parole da silenziare" aria-expanded="false">
-          <svg class="filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M4 6h16M7 12h10M10 18h4" />
-          </svg>
-        </button>
-        <button id="searchBtn" class="search-button" type="button">Cerca</button>
+              </select>
+            </div>
+            <button id="filtersBtn" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Mostra parole da silenziare" title="Parole da silenziare" aria-expanded="false">
+              <i class="bi bi-sliders" aria-hidden="true"></i><span class="visually-hidden">Parole da silenziare</span>
+            </button>
+            <button id="searchBtn" class="btn btn-primary btn-sm" type="button"><i class="bi bi-search me-1" aria-hidden="true"></i>Cerca</button>
+          </div>
+        </div>
       </div>
-    </div>
-    <div id="filtersPanel" class="filters-panel" hidden>
-      <label for="exclude">Parole da escludere</label>
-      <input type="text" id="exclude" placeholder="Separate da virgola" value="morto, morti, guerra, guerre, violenza, ucciso, uccisi, rissa, calcio, sport, addio, morte" />
+    </nav>
+    <div id="filtersPanel" class="container py-3 border-bottom" hidden>
+      <label for="exclude" class="form-label mb-1">Parole da escludere</label>
+      <input type="text" id="exclude" class="form-control" placeholder="Separate da virgola" value="morto, morti, guerra, guerre, violenza, ucciso, uccisi, rissa, calcio, sport, addio, morte" />
     </div>
   </header>
 
-  <main>
-    <section id="newsContainer"></section>
+  <main class="container py-3">
+    <section id="newsContainer" class="row g-3"></section>
   </main>
-  <div id="cardMenu" class="card-menu" hidden>
-    <button id="muteSourceBtn" type="button">Silenzia questa fonte</button>
+  <div id="loadingOverlay" class="loading-overlay d-none" role="status" aria-live="polite" aria-label="Caricamento notizie">
+    <div class="spinner-border text-primary" aria-hidden="true"></div>
+    <p class="text-secondary fw-semibold">Sto cercando buone notizie...</p>
+  </div>
+  <div id="cardMenu" class="dropdown-menu" hidden>
+    <button id="muteSourceBtn" class="dropdown-item" type="button">Silenzia questa fonte</button>
   </div>
 
   <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
   </script>

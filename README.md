@@ -7,6 +7,9 @@ Piccola web app che cerca notizie su Google News e mostra gli articoli, escluden
 - Argomenti disponibili: tecnologia, scienza, Italia, mondo e salute.
 - Filtro di parole da escludere, modificabile dall’utente.
 - Immagini di anteprima recuperate dai metadati dell’articolo originale.
+- Descrizioni recuperate dalla pagina originale e indicatore conservativo dell’affidabilità della fonte.
+- Loader a tutto schermo durante il recupero delle notizie.
+- Bootstrap 5 per la base UI e le interazioni.
 - Tema chiaro e scuro automatico in base alle preferenze del sistema.
 - Layout responsive per desktop e mobile.
 

@@ -18,6 +18,7 @@ function formatRelativeDate(dateValue) {
 
 const mutedSources = new Set(JSON.parse(localStorage.getItem("mutedSources") || "[]"));
 let activeSource = "";
+const reliabilityLabels = { reliable: "Fonte affidabile", unknown: "Affidabilità sconosciuta", unreliable: "Fonte reputata non affidabile" };
 
 function saveMutedSources() {
   localStorage.setItem("mutedSources", JSON.stringify([...mutedSources]));
@@ -88,6 +89,13 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
     '"': "&quot;"
   })[character]);
 
+  const loadingOverlay = document.getElementById("loadingOverlay");
+  const searchButton = document.getElementById("searchBtn");
+  const newsContainer = document.getElementById("newsContainer");
+  loadingOverlay.classList.remove("d-none");
+  searchButton.disabled = true;
+  newsContainer.innerHTML = "";
+
   try {
     const res = await fetch(url);
     const text = await res.text();
@@ -95,10 +103,7 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
     const xml = parser.parseFromString(text, "text/xml");
     const items = xml.querySelectorAll("item");
 
-    const newsContainer = document.getElementById("newsContainer");
-    newsContainer.innerHTML = "";
-
-    items.forEach(item => {
+    const articles = [...items].map(async item => {
       const title = item.querySelector("title")?.textContent || "";
       const description = item.querySelector("description")?.textContent || "";
       const link = item.querySelector("link")?.textContent || "#";
@@ -116,53 +121,57 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
       const escapedPreview = escapeHtml(previewWords);
       const relativeDate = formatRelativeDate(publishedAt);
 
-      fetch("proxy.php?url=" + encodeURIComponent(link) + "&source=" + encodeURIComponent(sourceUrl) + "&type=ogimage")
-        .then(res => res.json())
-        .then(data => {
-            console.log("Immagine trovata:", data.image);
+      try {
+        const response = await fetch("proxy.php?url=" + encodeURIComponent(link) + "&source=" + encodeURIComponent(sourceUrl) + "&type=ogimage");
+        const data = await response.json();
             const articleLink = data.articleUrl || link;
             const articleContent = data.content || preview;
+        const articleDescription = data.description || preview || "Descrizione non disponibile";
             const contentWords = articleContent.split(/\s+/).filter(Boolean).slice(0, 500).join(" ");
             const escapedContent = escapeHtml(contentWords);
+            const escapedDescription = escapeHtml(articleDescription);
+            const reliability = data.reliability || "unknown";
             const imageUrl = data.image || data.fallbackImage
               ? `proxy.php?type=image&url=${encodeURIComponent(data.image || data.fallbackImage)}`
               : "";
 
             // filtro parole escluse
-            const combined = (title + " " + description).toLowerCase();
+            const combined = (title + " " + articleDescription).toLowerCase();
             if (excludeWords.some(word => combined.includes(word))) {
               return;
             }
             const sourceKey = sourceUrl || source;
             if (mutedSources.has(sourceKey)) return;
 
-            // card Material
+            // Bootstrap card
             const card = document.createElement("article");
-            card.className = "card";
+            card.className = "col-12 col-md-6 col-xl-4";
             card.dataset.source = sourceKey;
             card.innerHTML = `
-              <div class="card-content">
-                <div class="card-copy">
-                  <h2 class="card-title"><a href="${escapeHtml(articleLink)}" target="_blank" rel="noopener noreferrer">${escapedTitle}</a></h2>
-                  <p class="card-source">${escapedSource} <span class="card-date">· ${relativeDate}</span></p>
-                  <details class="card-preview">
-                    <summary>${escapeHtml(contentWords.slice(0, 180)) || "Contenuto non disponibile"}</summary>
+              <div class="card h-100 shadow-sm">
+                ${imageUrl ? `<img class="card-img-top" src="${imageUrl}" alt="Immagine di anteprima della notizia" loading="lazy">` : ""}
+                <div class="card-body d-flex flex-column">
+                  <h2 class="card-title h5"><a href="${escapeHtml(articleLink)}" target="_blank" rel="noopener noreferrer">${escapedTitle}</a> <span class="reliability-dot reliability-${reliability}" title="${reliabilityLabels[reliability]}" aria-label="${reliabilityLabels[reliability]}"></span></h2>
+                  <p class="card-source text-secondary small">${escapedSource} <span class="card-date">· ${relativeDate}</span></p>
+                  <details class="card-preview mt-auto">
+                    <summary>${escapedDescription}</summary>
                     <p>${escapedContent}${articleContent.split(/\s+/).filter(Boolean).length > 500 ? "..." : ""}</p>
                   </details>
                 </div>
-                ${imageUrl ? `<img src="${imageUrl}" alt="Immagine di anteprima della notizia" loading="lazy">` : ""}
               </div>
             `;
             newsContainer.appendChild(card);
             setupLongPress(card, sourceKey, source);
-        })
-        .catch(err => console.error("Impossibile recuperare l'immagine:", err));
-
-
-      
+      } catch (err) {
+        console.error("Impossibile recuperare l'articolo:", err);
+      }
     });
+    await Promise.all(articles);
   } catch (err) {
     console.error(err);
-    alert("Errore nel recupero notizie");
+    newsContainer.innerHTML = '<p class="alert alert-warning">Non riesco a recuperare le notizie in questo momento.</p>';
+  } finally {
+    loadingOverlay.classList.add("d-none");
+    searchButton.disabled = false;
   }
 });
