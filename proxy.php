@@ -9,6 +9,7 @@ if (!isset($_GET['url'])) {
 
 $url = $_GET['url'];
 $sourceUrl = $_GET['source'] ?? '';
+$title = $_GET['title'] ?? 'news';
 
 // Scarica un contenuto e conserva l'URL raggiunto dopo gli eventuali redirect.
 function fetchUrl($url) {
@@ -27,12 +28,12 @@ function fetchUrl($url) {
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
     $result = curl_exec($ch);
     if (curl_errno($ch)) {
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80500) curl_close($ch);
         return null;
     }
     $effectiveUrl = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
     $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-    curl_close($ch);
+    if (PHP_VERSION_ID < 80500) curl_close($ch);
     return [
         'body' => $result,
         'url' => $effectiveUrl,
@@ -46,6 +47,7 @@ function isGoogleNewsUrl($url) {
 }
 
 function getSocialImage($html) {
+    if (!$html) return null;
     libxml_use_internal_errors(true);
     $document = new DOMDocument();
     $document->loadHTML($html);
@@ -94,6 +96,7 @@ function getSourceFallbackImage($url) {
 }
 
 function getImageFromPage($html, $baseUrl) {
+    if (!$html) return null;
     $image = getSocialImage($html);
     if ($image) {
         return absoluteUrl($image, $baseUrl);
@@ -116,6 +119,7 @@ function getImageFromPage($html, $baseUrl) {
 }
 
 function getCanonicalUrl($html, $baseUrl) {
+    if (!$html) return '';
     libxml_use_internal_errors(true);
     $document = new DOMDocument();
     $document->loadHTML($html);
@@ -125,6 +129,7 @@ function getCanonicalUrl($html, $baseUrl) {
 }
 
 function getArticleContent($html) {
+    if (!$html) return '';
     libxml_use_internal_errors(true);
     $document = new DOMDocument();
     $document->loadHTML($html);
@@ -162,6 +167,7 @@ function getArticleContent($html) {
 }
 
 function getArticleDescription($html, $articleContent) {
+    if (!$html) return '';
     libxml_use_internal_errors(true);
     $document = new DOMDocument();
     $document->loadHTML($html);
@@ -222,7 +228,7 @@ if (isset($_GET['type']) && $_GET['type'] === 'ogimage') {
     if (!$image && $source && !isGoogleNewsUrl($source['url'])) {
         $image = getImageFromPage($source['body'], $source['url']);
     }
-    $fallbackImage = $image ?: getSourceFallbackImage($source['url'] ?? $article['url']);
+    $fallbackImage = $image ?: 'https://loremflickr.com/720/480/' . rawurlencode($title);
     $content = isGoogleNewsUrl($article['url']) ? '' : getArticleContent($article['body']);
     if (!$content && $source && !isGoogleNewsUrl($source['url'])) {
         $content = getArticleContent($source['body']);

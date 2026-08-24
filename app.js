@@ -1,27 +1,90 @@
-function formatRelativeDate(dateValue) {
-  const publishedDate = new Date(dateValue);
-  if (Number.isNaN(publishedDate.getTime())) {
-    return "data non disponibile";
-  }
+const topics = ["tecnologia", "scienza", "Italia", "Mondo", "Salute"];
+const defaultWords = ["morto", "morti", "guerra", "guerre", "violenza", "ucciso", "uccisi", "rissa", "calcio", "sport", "addio", "morte"];
+const mutedWords = new Set(JSON.parse(localStorage.getItem("mutedWords") || JSON.stringify(defaultWords)));
+const mutedSources = new Set(JSON.parse(localStorage.getItem("mutedSources") || "[]"));
+let activeTopic = 0;
+let activeSource = "";
+const reliabilityLabels = { reliable: "Fonte affidabile", unknown: "Affidabilita sconosciuta", unreliable: "Fonte reputata non affidabile" };
+const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+function syncThemeColor(event) { themeColor.content = event.matches ? "#22262a" : "#ffffff"; }
+syncThemeColor(darkMode);
+darkMode.addEventListener("change", syncThemeColor);
 
-  const elapsedHours = Math.max(0, Math.floor((Date.now() - publishedDate.getTime()) / 3600000));
-  if (elapsedHours < 1) {
-    return "pubblicato meno di un'ora fa";
-  }
-  if (elapsedHours < 24) {
-    return `pubblicato ${elapsedHours} ${elapsedHours === 1 ? "ora" : "ore"} fa`;
-  }
-
-  const elapsedDays = Math.floor(elapsedHours / 24);
-  return `pubblicato ${elapsedDays} ${elapsedDays === 1 ? "giorno" : "giorni"} fa`;
+function saveState() {
+  localStorage.setItem("mutedWords", JSON.stringify([...mutedWords]));
+  localStorage.setItem("mutedSources", JSON.stringify([...mutedSources]));
 }
 
-const mutedSources = new Set(JSON.parse(localStorage.getItem("mutedSources") || "[]"));
-let activeSource = "";
-const reliabilityLabels = { reliable: "Fonte affidabile", unknown: "Affidabilità sconosciuta", unreliable: "Fonte reputata non affidabile" };
+function renderMuteList(elementId, values, remove) {
+  const element = document.getElementById(elementId);
+  element.innerHTML = values.length
+    ? values.map(value => `<div class="mute-row"><span>${escapeHtml(value)}</span><button type="button" class="remove-mute" data-value="${escapeHtml(value)}" aria-label="Rimuovi ${escapeHtml(value)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>`).join("")
+    : `<p class="empty-muted">Nessun elemento silenziato.</p>`;
+  element.querySelectorAll(".remove-mute").forEach(button => button.addEventListener("click", () => {
+    remove(button.dataset.value);
+    saveState();
+    renderMuteLists();
+    loadNews();
+  }));
+}
 
-function saveMutedSources() {
-  localStorage.setItem("mutedSources", JSON.stringify([...mutedSources]));
+function renderMuteLists() {
+  renderMuteList("mutedWordsList", [...mutedWords], value => mutedWords.delete(value));
+  renderMuteList("mutedSourcesList", [...mutedSources], value => mutedSources.delete(value));
+}
+
+function renderTopics() {
+  document.getElementById("topicTrack").innerHTML = topics.map((topic, index) => `<button class="topic-item ${index === activeTopic ? "is-active" : ""}" data-index="${index}" type="button">${escapeHtml(topic.toUpperCase())}</button>`).join("");
+  document.querySelectorAll(".topic-item").forEach(button => button.addEventListener("click", () => selectTopic(Number(button.dataset.index))));
+  document.querySelector(`.topic-item[data-index="${activeTopic}"]`).scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+}
+
+function isMutedSource(sourceKey) {
+  const normalize = source => source.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+  const normalized = normalize(sourceKey);
+  return [...mutedSources].some(source => {
+    const mutedDomain = normalize(source);
+    return normalized === mutedDomain || normalized.endsWith(`.${mutedDomain}`);
+  });
+}
+
+let touchStartX = 0;
+const topicViewport = document.querySelector(".topic-viewport");
+topicViewport.addEventListener("touchstart", event => { touchStartX = event.touches[0].clientX; }, { passive: true });
+topicViewport.addEventListener("touchend", event => {
+  const distance = event.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(distance) > 40) selectTopic(activeTopic + (distance < 0 ? 1 : -1));
+}, { passive: true });
+
+function selectTopic(index) {
+  activeTopic = (index + topics.length) % topics.length;
+  renderTopics();
+  loadNews();
+}
+
+document.getElementById("addWordForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const value = document.getElementById("newWord").value.trim().toLowerCase();
+  if (value) mutedWords.add(value);
+  event.target.reset(); saveState(); renderMuteLists(); loadNews();
+});
+document.getElementById("addSourceForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const value = document.getElementById("newSource").value.trim().toLowerCase();
+  if (value) mutedSources.add(value);
+  event.target.reset(); saveState(); renderMuteLists(); loadNews();
+});
+
+function formatRelativeDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "data non disponibile";
+  const hours = Math.max(0, Math.floor((Date.now() - date.getTime()) / 3600000));
+  if (hours < 1) return "meno di un'ora fa";
+  if (hours < 24) return `${hours} ${hours === 1 ? "ora" : "ore"} fa`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "giorno" : "giorni"} fa`;
 }
 
 function setupLongPress(card, sourceUrl, sourceName) {
@@ -36,142 +99,74 @@ function setupLongPress(card, sourceUrl, sourceName) {
       menu.hidden = false;
       menu.style.left = `${Math.min(event.clientX, window.innerWidth - 230)}px`;
       menu.style.top = `${Math.min(event.clientY, window.innerHeight - 60)}px`;
-      card.classList.add("is-menu-target");
     }, 550);
   });
-  card.addEventListener("pointerup", cancel);
-  card.addEventListener("pointercancel", cancel);
-  card.addEventListener("pointermove", cancel);
+  ["pointerup", "pointercancel", "pointermove"].forEach(type => card.addEventListener(type, cancel));
 }
-
-document.getElementById("filtersBtn").addEventListener("click", () => {
-  const panel = document.getElementById("filtersPanel");
-  panel.hidden = !panel.hidden;
-  document.getElementById("filtersBtn").setAttribute("aria-expanded", String(!panel.hidden));
-  if (!panel.hidden) document.getElementById("exclude").focus();
-});
 
 document.getElementById("muteSourceBtn").addEventListener("click", () => {
   if (activeSource) {
-    mutedSources.add(activeSource);
-    saveMutedSources();
+    mutedSources.add(activeSource); saveState();
     document.getElementById("cardMenu").hidden = true;
-    document.querySelectorAll(`[data-source="${CSS.escape(activeSource)}"]`).forEach(card => card.remove());
+    renderMuteLists(); loadNews();
   }
 });
-
 document.addEventListener("pointerdown", event => {
-  if (!event.target.closest(".card-menu")) document.getElementById("cardMenu").hidden = true;
+  if (!event.target.closest("#cardMenu")) document.getElementById("cardMenu").hidden = true;
+});
+document.addEventListener("click", event => {
+  const source = event.target.closest(".card-source-button");
+  document.querySelectorAll(".reputation-tooltip.is-visible").forEach(tooltip => tooltip.classList.remove("is-visible"));
+  if (source) {
+    event.stopPropagation();
+    source.querySelector(".reputation-tooltip").classList.add("is-visible");
+  }
 });
 
-document.getElementById("searchBtn").addEventListener("click", async () => {
-  const topic = document.getElementById("topic").value.trim();
-  const excludeWords = document
-    .getElementById("exclude").value
-    .split(",")
-    .map(w => w.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (!topic) {
-    alert("Inserisci un argomento!");
-    return;
-  }
-
-  const url =
-    "proxy.php?url=" +
-    encodeURIComponent("https://news.google.com/rss/search?q=" + topic+"&hl=it&gl=IT&ceid=IT:it");
-
-  const escapeHtml = value => value.replace(/[&<>'"]/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "'": "&#39;",
-    '"': "&quot;"
-  })[character]);
-
+async function loadNews() {
+  const topic = topics[activeTopic];
+  const url = "proxy.php?url=" + encodeURIComponent(`https://news.google.com/rss/search?q=${topic}&hl=it&gl=IT&ceid=IT:it`);
   const loadingOverlay = document.getElementById("loadingOverlay");
-  const searchButton = document.getElementById("searchBtn");
   const newsContainer = document.getElementById("newsContainer");
   loadingOverlay.classList.remove("d-none");
-  searchButton.disabled = true;
   newsContainer.innerHTML = "";
-
   try {
-    const res = await fetch(url);
-    const text = await res.text();
-    const parser = new DOMParser();
-    const xml = parser.parseFromString(text, "text/xml");
-    const items = xml.querySelectorAll("item");
-
-    const articles = [...items].map(async item => {
+    const response = await fetch(url);
+    const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
+    Promise.all([...xml.querySelectorAll("item")].map(async item => {
       const title = item.querySelector("title")?.textContent || "";
-      const description = item.querySelector("description")?.textContent || "";
       const link = item.querySelector("link")?.textContent || "#";
       const sourceElement = item.querySelector("source");
       const sourceUrl = sourceElement?.getAttribute("url") || "";
-      const sourceName = sourceElement?.textContent?.trim() || "Fonte non disponibile";
+      const source = sourceElement?.textContent?.trim() || title.split(" - ").pop() || "Fonte non disponibile";
+      const newsTitle = title.split(" - ").slice(0, -1).join(" - ").trim() || title;
       const publishedAt = item.querySelector("pubDate")?.textContent || "";
-      const titleParts = title.split(" - ");
-      const source = sourceName || (titleParts.length > 1 ? titleParts.pop() : "Fonte non disponibile");
-      const newsTitle = titleParts.join(" - ").trim() || title;
-      const preview = description.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-      const previewWords = preview.split(" ").filter(Boolean).slice(0, 500).join(" ");
-      const escapedTitle = escapeHtml(newsTitle);
-      const escapedSource = escapeHtml(source);
-      const escapedPreview = escapeHtml(previewWords);
-      const relativeDate = formatRelativeDate(publishedAt);
-
+      const sourceKey = sourceUrl || source;
+      if ([...mutedWords].some(word => title.toLowerCase().includes(word)) || isMutedSource(sourceKey)) return;
+      const card = document.createElement("article");
+      card.className = "col-12 col-lg-6";
+      card.dataset.source = sourceKey;
+      card.innerHTML = `<div class="news-card"><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div><img class="news-image" src="fallback-news.svg" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"></div>`;
+      newsContainer.appendChild(card);
+      setupLongPress(card, sourceKey, source);
       try {
-        const response = await fetch("proxy.php?url=" + encodeURIComponent(link) + "&source=" + encodeURIComponent(sourceUrl) + "&type=ogimage");
-        const data = await response.json();
-            const articleLink = data.articleUrl || link;
-            const articleContent = data.content || preview;
-        const articleDescription = data.description || preview || "Descrizione non disponibile";
-            const contentWords = articleContent.split(/\s+/).filter(Boolean).slice(0, 500).join(" ");
-            const escapedContent = escapeHtml(contentWords);
-            const escapedDescription = escapeHtml(articleDescription);
-            const reliability = data.reliability || "unknown";
-            const imageUrl = data.image || data.fallbackImage
-              ? `proxy.php?type=image&url=${encodeURIComponent(data.image || data.fallbackImage)}`
-              : "";
-
-            // filtro parole escluse
-            const combined = (title + " " + articleDescription).toLowerCase();
-            if (excludeWords.some(word => combined.includes(word))) {
-              return;
-            }
-            const sourceKey = sourceUrl || source;
-            if (mutedSources.has(sourceKey)) return;
-
-            // Bootstrap card
-            const card = document.createElement("article");
-            card.className = "col-12 col-md-6 col-xl-4";
-            card.dataset.source = sourceKey;
-            card.innerHTML = `
-              <div class="card h-100 shadow-sm">
-                ${imageUrl ? `<img class="card-img-top" src="${imageUrl}" alt="Immagine di anteprima della notizia" loading="lazy">` : ""}
-                <div class="card-body d-flex flex-column">
-                  <h2 class="card-title h5"><a href="${escapeHtml(articleLink)}" target="_blank" rel="noopener noreferrer">${escapedTitle}</a> <span class="reliability-dot reliability-${reliability}" title="${reliabilityLabels[reliability]}" aria-label="${reliabilityLabels[reliability]}"></span></h2>
-                  <p class="card-source text-secondary small">${escapedSource} <span class="card-date">· ${relativeDate}</span></p>
-                  <details class="card-preview mt-auto">
-                    <summary>${escapedDescription}</summary>
-                    <p>${escapedContent}${articleContent.split(/\s+/).filter(Boolean).length > 500 ? "..." : ""}</p>
-                  </details>
-                </div>
-              </div>
-            `;
-            newsContainer.appendChild(card);
-            setupLongPress(card, sourceKey, source);
-      } catch (err) {
-        console.error("Impossibile recuperare l'articolo:", err);
-      }
-    });
-    await Promise.all(articles);
-  } catch (err) {
-    console.error(err);
+        const detailRequest = fetch(`proxy.php?type=ogimage&url=${encodeURIComponent(link)}&source=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent(newsTitle)}`).then(result => result.json());
+        const detail = await Promise.race([detailRequest, new Promise((resolve, reject) => setTimeout(() => reject(new Error("timeout dettagli")), 5000))]);
+        const image = detail.image || detail.fallbackImage;
+        const imageElement = card.querySelector(".news-image");
+        const dot = card.querySelector(".reliability-dot");
+        if (image) imageElement.src = image;
+        imageElement.onerror = () => { imageElement.onerror = null; imageElement.src = "fallback-news.svg"; };
+        if (detail.reliability) { dot.className = `reliability-dot reliability-${detail.reliability}`; dot.title = reliabilityLabels[detail.reliability] || reliabilityLabels.unknown; dot.setAttribute("aria-label", dot.title); dot.parentElement.querySelector(".reputation-tooltip").textContent = dot.title; }
+        const articleLink = detail.articleUrl || link;
+        card.querySelector(".card-title a").href = articleLink;
+      } catch (error) { console.warn("Dettagli non disponibili:", error.message); }
+    }));
+  } catch (error) {
     newsContainer.innerHTML = '<p class="alert alert-warning">Non riesco a recuperare le notizie in questo momento.</p>';
-  } finally {
-    loadingOverlay.classList.add("d-none");
-    searchButton.disabled = false;
-  }
-});
+  } finally { loadingOverlay.classList.add("d-none"); }
+}
+
+renderTopics();
+renderMuteLists();
+loadNews();
