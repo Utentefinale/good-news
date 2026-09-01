@@ -43,10 +43,11 @@ function renderPersonalSources() {
 }
 
 function renderTopics() {
-  document.getElementById("topicTrack").innerHTML = topics.map((topic, index) => `<button class="topic-item ${index === activeTopic ? "is-active" : ""}" data-index="${index}" type="button">${escapeHtml(topic.toUpperCase())}</button>`).join("");
-  document.querySelectorAll(".topic-item").forEach(button => button.addEventListener("click", () => selectTopic(Number(button.dataset.index))));
-  document.querySelector(`.topic-item[data-index="${activeTopic}"]`).scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  const select = document.getElementById("topicSelect");
+  select.innerHTML = topics.map((topic, index) => `<option value="${index}" ${index === activeTopic ? "selected" : ""}>${escapeHtml(topic.toUpperCase())}</option>`).join("");
+  document.getElementById("personalBtn").classList.toggle("d-none", topics[activeTopic] !== personalTopic);
 }
+document.getElementById("topicSelect").addEventListener("change", event => selectTopic(Number(event.target.value)));
 
 function isMutedSource(sourceKey) {
   const normalize = source => source.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
@@ -56,14 +57,6 @@ function isMutedSource(sourceKey) {
     return normalized === mutedDomain || normalized.endsWith(`.${mutedDomain}`);
   });
 }
-
-let touchStartX = 0;
-const topicViewport = document.querySelector(".topic-viewport");
-topicViewport.addEventListener("touchstart", event => { touchStartX = event.touches[0].clientX; }, { passive: true });
-topicViewport.addEventListener("touchend", event => {
-  const distance = event.changedTouches[0].clientX - touchStartX;
-  if (Math.abs(distance) > 40) selectTopic(activeTopic + (distance < 0 ? 1 : -1));
-}, { passive: true });
 
 function selectTopic(index) {
   activeTopic = (index + topics.length) % topics.length;
@@ -118,25 +111,19 @@ function setupLongPress(card, sourceUrl, sourceName) {
     if (event.button !== 0) return;
     pressTimer = setTimeout(() => {
       activeSource = sourceUrl || sourceName;
-      const menu = document.getElementById("cardMenu");
-      menu.querySelector("button").textContent = `Silenzia ${sourceName}`;
-      menu.hidden = false;
-      menu.style.left = `${Math.min(event.clientX, window.innerWidth - 230)}px`;
-      menu.style.top = `${Math.min(event.clientY, window.innerHeight - 60)}px`;
+      document.getElementById("muteSourceModalText").textContent = `Vuoi silenziare ${sourceName}?`;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("muteSourceModal")).show();
     }, 550);
   });
   ["pointerup", "pointercancel", "pointermove"].forEach(type => card.addEventListener(type, cancel));
 }
 
-document.getElementById("muteSourceBtn").addEventListener("click", () => {
+document.getElementById("confirmMuteSourceBtn").addEventListener("click", () => {
   if (activeSource) {
     mutedSources.add(activeSource); saveState();
-    document.getElementById("cardMenu").hidden = true;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("muteSourceModal")).hide();
     renderMuteLists(); loadNews();
   }
-});
-document.addEventListener("pointerdown", event => {
-  if (!event.target.closest("#cardMenu")) document.getElementById("cardMenu").hidden = true;
 });
 document.addEventListener("click", event => {
   const source = event.target.closest(".card-source-button");
@@ -181,7 +168,7 @@ async function loadNews() {
       const card = document.createElement("article");
       card.className = "col-12 col-lg-6";
       card.dataset.source = sourceKey;
-      card.innerHTML = `<div class="news-card"><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"></div>`;
+      card.innerHTML = `<div class="news-card"><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div></div>`;
       newsContainer.appendChild(card);
       setupLongPress(card, sourceKey, source);
       try {

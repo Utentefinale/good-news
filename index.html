@@ -22,10 +22,8 @@
           <span class="brand-name">SOLO BUONE NOTIZIE</span>
         </span>
         </a>
-        <div class="topic-carousel" aria-label="Categorie delle notizie">
-          <div class="topic-viewport"><div id="topicTrack" class="topic-track"></div></div>
-        </div>
-        <button id="personalBtn" class="personal-button" type="button" aria-label="Aggiungi siti personali" title="Aggiungi siti personali" data-bs-toggle="modal" data-bs-target="#personalModal"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+        <select id="topicSelect" class="form-select topic-select" aria-label="Categorie delle notizie"></select>
+        <button id="personalBtn" class="personal-button d-none" type="button" aria-label="Aggiungi siti personali" title="Aggiungi siti personali" data-bs-toggle="modal" data-bs-target="#personalModal"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
         <button id="filtersBtn" class="mute-button" type="button" aria-label="Gestisci parole e siti silenziati" title="Gestisci silenziati" data-bs-toggle="modal" data-bs-target="#muteModal"><i class="fa-solid fa-volume-xmark" aria-hidden="true"></i></button>
       </div>
     </nav>
@@ -38,8 +36,11 @@
     <div class="spinner-border text-primary" aria-hidden="true"></div>
     <p class="text-secondary fw-semibold">Sto cercando buone notizie...</p>
   </div>
-  <div id="cardMenu" class="dropdown-menu" hidden>
-    <button id="muteSourceBtn" class="dropdown-item" type="button">Silenzia questa fonte</button>
+  <div class="modal fade" id="muteSourceModal" tabindex="-1" aria-labelledby="muteSourceModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content mute-modal"><div class="modal-header"><h2 class="modal-title" id="muteSourceModalTitle">Silenzia sito</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button></div><div class="modal-body">
+      <p id="muteSourceModalText" class="modal-help">Vuoi silenziare questa fonte?</p>
+      <button id="confirmMuteSourceBtn" type="button" class="btn btn-danger w-100">Silenzia</button>
+    </div></div></div>
   </div>
   <div class="modal fade" id="personalModal" tabindex="-1" aria-labelledby="personalModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content mute-modal"><div class="modal-header"><h2 class="modal-title" id="personalModalTitle">Siti personali</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button></div><div class="modal-body">
