@@ -25,6 +25,7 @@
         <div class="topic-carousel" aria-label="Categorie delle notizie">
           <div class="topic-viewport"><div id="topicTrack" class="topic-track"></div></div>
         </div>
+        <button id="personalBtn" class="personal-button" type="button" aria-label="Aggiungi siti personali" title="Aggiungi siti personali" data-bs-toggle="modal" data-bs-target="#personalModal"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
         <button id="filtersBtn" class="mute-button" type="button" aria-label="Gestisci parole e siti silenziati" title="Gestisci silenziati" data-bs-toggle="modal" data-bs-target="#muteModal"><i class="fa-solid fa-volume-xmark" aria-hidden="true"></i></button>
       </div>
     </nav>
@@ -40,6 +41,13 @@
   <div id="cardMenu" class="dropdown-menu" hidden>
     <button id="muteSourceBtn" class="dropdown-item" type="button">Silenzia questa fonte</button>
   </div>
+  <div class="modal fade" id="personalModal" tabindex="-1" aria-labelledby="personalModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content mute-modal"><div class="modal-header"><h2 class="modal-title" id="personalModalTitle">Siti personali</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button></div><div class="modal-body">
+      <p class="modal-help">Aggiungi gli indirizzi dei siti da cui vuoi leggere le ultime notizie.</p>
+      <div id="personalSourcesList" class="mute-list"></div>
+      <form id="addPersonalSourceForm" class="input-group mt-3"><input id="newPersonalSource" class="form-control" type="url" placeholder="https://esempio.it" aria-label="URL del sito personale" required><button class="btn btn-primary" type="submit" aria-label="Aggiungi sito personale"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></form>
+    </div></div></div>
+  </div>
   <div class="modal fade" id="muteModal" tabindex="-1" aria-labelledby="muteModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content mute-modal"><div class="modal-header"><h2 class="modal-title" id="muteModalTitle">Silenziati</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button></div><div class="modal-body">
       <ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mutedWordsTab" type="button" role="tab">Parole</button></li><li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mutedSourcesTab" type="button" role="tab">Siti</button></li></ul>
@@ -47,7 +55,7 @@
     </div></div></div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

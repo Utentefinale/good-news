@@ -192,6 +192,47 @@ function getSourceReliability($url) {
     return 'unknown';
 }
 
+function scrapeNewsItems($html, $baseUrl, $contentType = '') {
+    if (!$html) return [];
+    libxml_use_internal_errors(true);
+    $document = new DOMDocument();
+    $document->loadHTML($html);
+    $xpath = new DOMXPath($document);
+    $items = [];
+    $seen = [];
+    $articleNodes = $xpath->query('//article | //*[@itemtype="http://schema.org/NewsArticle"] | //*[@itemtype="https://schema.org/NewsArticle"]');
+
+    if (!$articleNodes->length && (stripos($contentType, 'xml') !== false || stripos($html, '<rss') !== false || stripos($html, '<feed') !== false)) {
+        $articleNodes = $xpath->query('//item | //entry');
+    }
+
+    if (!$articleNodes->length) {
+        $articleNodes = $xpath->query('//h2/parent::* | //h3/parent::*');
+    }
+
+    foreach ($articleNodes as $node) {
+        $title = trim(preg_replace('/\s+/', ' ', $xpath->evaluate('string((.//h1 | .//h2 | .//h3 | .//title | .//a)[1])', $node)));
+        $link = trim($xpath->evaluate('string((.//a[@href])[1]/@href | (.//link[not(@href)] | .//guid)[1])', $node));
+        if (!$link && $node->nodeName === 'entry') $link = trim($xpath->evaluate('string((.//link[@href])[1]/@href)', $node));
+        $publishedAt = trim($xpath->evaluate('string((.//time/@datetime | .//pubDate | .//published | .//updated | .//meta[@itemprop="datePublished"]/@content)[1])', $node));
+        $image = trim($xpath->evaluate('string((.//img/@data-src | .//img/@data-lazy-src | .//img/@src)[1])', $node));
+        if (!$title || !$link || mb_strlen($title) < 12) continue;
+        $link = absoluteUrl(html_entity_decode($link, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $baseUrl);
+        if (!$link || isset($seen[$link])) continue;
+        $seen[$link] = true;
+        $items[] = [
+            'title' => html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'link' => $link,
+            'source' => parse_url($baseUrl, PHP_URL_HOST) ?: 'Sito personale',
+            'sourceUrl' => $baseUrl,
+            'publishedAt' => $publishedAt,
+            'image' => $image ? absoluteUrl(html_entity_decode($image, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $baseUrl) : null,
+        ];
+        if (count($items) >= 20) break;
+    }
+    return $items;
+}
+
 function absoluteUrl($url, $baseUrl) {
     if (!$url || preg_match('/^https?:\/\//i', $url)) {
         return $url;
@@ -211,6 +252,18 @@ function absoluteUrl($url, $baseUrl) {
         : rtrim(dirname($base['path'] ?? '/'), '/') . '/' . $url;
 
     return $base['scheme'] . '://' . $base['host'] . $path;
+}
+
+if (isset($_GET['type']) && $_GET['type'] === 'scrape') {
+    if (!filter_var($url, FILTER_VALIDATE_URL) || !preg_match('/^https?:\/\//i', $url)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'URL non valido', 'items' => []]);
+        exit;
+    }
+    $page = fetchUrl($url);
+    $items = $page ? scrapeNewsItems($page['body'], $page['url'] ?: $url, $page['contentType'] ?? '') : [];
+    echo json_encode(['items' => $items], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 // Se è richiesta un'immagine Open Graph

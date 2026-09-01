@@ -1,23 +1,26 @@
-const topics = ["tecnologia", "scienza", "Italia", "Mondo", "Salute"];
+const topics = ["tecnologia", "scienza", "Italia", "Mondo", "Salute", "Personali"];
+const personalTopic = "Personali";
 const defaultWords = ["morto", "morti", "guerra", "guerre", "violenza", "ucciso", "uccisi", "rissa", "calcio", "sport", "addio", "morte"];
 const mutedWords = new Set(JSON.parse(localStorage.getItem("mutedWords") || JSON.stringify(defaultWords)));
 const mutedSources = new Set(JSON.parse(localStorage.getItem("mutedSources") || "[]"));
+const personalSources = new Set(JSON.parse(localStorage.getItem("personalSources") || "[]"));
 let activeTopic = 0;
 let activeSource = "";
 const reliabilityLabels = { reliable: "Fonte affidabile", unknown: "Affidabilita sconosciuta", unreliable: "Fonte reputata non affidabile" };
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
-function syncThemeColor(event) { themeColor.content = event.matches ? "#22262a" : "#ffffff"; }
+function syncThemeColor(event) { themeColor.content = event.matches ? "#000000" : "#ffffff"; }
 syncThemeColor(darkMode);
 darkMode.addEventListener("change", syncThemeColor);
 
 function saveState() {
   localStorage.setItem("mutedWords", JSON.stringify([...mutedWords]));
   localStorage.setItem("mutedSources", JSON.stringify([...mutedSources]));
+  localStorage.setItem("personalSources", JSON.stringify([...personalSources]));
 }
 
-function renderMuteList(elementId, values, remove) {
+function renderMuteList(elementId, values, remove, refresh = renderMuteLists) {
   const element = document.getElementById(elementId);
   element.innerHTML = values.length
     ? values.map(value => `<div class="mute-row"><span>${escapeHtml(value)}</span><button type="button" class="remove-mute" data-value="${escapeHtml(value)}" aria-label="Rimuovi ${escapeHtml(value)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>`).join("")
@@ -25,7 +28,7 @@ function renderMuteList(elementId, values, remove) {
   element.querySelectorAll(".remove-mute").forEach(button => button.addEventListener("click", () => {
     remove(button.dataset.value);
     saveState();
-    renderMuteLists();
+    refresh();
     loadNews();
   }));
 }
@@ -33,6 +36,10 @@ function renderMuteList(elementId, values, remove) {
 function renderMuteLists() {
   renderMuteList("mutedWordsList", [...mutedWords], value => mutedWords.delete(value));
   renderMuteList("mutedSourcesList", [...mutedSources], value => mutedSources.delete(value));
+}
+
+function renderPersonalSources() {
+  renderMuteList("personalSourcesList", [...personalSources], value => personalSources.delete(value), renderPersonalSources);
 }
 
 function renderTopics() {
@@ -76,6 +83,23 @@ document.getElementById("addSourceForm").addEventListener("submit", event => {
   if (value) mutedSources.add(value);
   event.target.reset(); saveState(); renderMuteLists(); loadNews();
 });
+document.getElementById("addPersonalSourceForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const value = document.getElementById("newPersonalSource").value.trim();
+  try {
+    const url = new URL(value);
+    if (!/^https?:$/.test(url.protocol)) throw new Error("protocollo non supportato");
+    personalSources.add(url.href);
+    event.target.reset();
+    saveState();
+    renderPersonalSources();
+    if (topics[activeTopic] === personalTopic) loadNews();
+  } catch (error) {
+    document.getElementById("newPersonalSource").setCustomValidity("Inserisci un URL http o https valido.");
+    document.getElementById("newPersonalSource").reportValidity();
+  }
+});
+document.getElementById("newPersonalSource").addEventListener("input", event => event.target.setCustomValidity(""));
 
 function formatRelativeDate(value) {
   const date = new Date(value);
@@ -125,32 +149,43 @@ document.addEventListener("click", event => {
 
 async function loadNews() {
   const topic = topics[activeTopic];
-  const url = "proxy.php?url=" + encodeURIComponent(`https://news.google.com/rss/search?q=${topic}&hl=it&gl=IT&ceid=IT:it`);
   const loadingOverlay = document.getElementById("loadingOverlay");
   const newsContainer = document.getElementById("newsContainer");
   loadingOverlay.classList.remove("d-none");
   newsContainer.innerHTML = "";
   try {
-    const response = await fetch(url);
-    const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
-    Promise.all([...xml.querySelectorAll("item")].map(async item => {
-      const title = item.querySelector("title")?.textContent || "";
-      const link = item.querySelector("link")?.textContent || "#";
-      const sourceElement = item.querySelector("source");
-      const sourceUrl = sourceElement?.getAttribute("url") || "";
-      const source = sourceElement?.textContent?.trim() || title.split(" - ").pop() || "Fonte non disponibile";
-      const newsTitle = title.split(" - ").slice(0, -1).join(" - ").trim() || title;
-      const publishedAt = item.querySelector("pubDate")?.textContent || "";
+    let items = [];
+    if (topic === personalTopic) {
+      const results = await Promise.all([...personalSources].map(source => fetch(`proxy.php?type=scrape&url=${encodeURIComponent(source)}`).then(response => response.json())));
+      items = results.flatMap(result => result.items || []);
+    } else {
+      const url = "proxy.php?url=" + encodeURIComponent(`https://news.google.com/rss/search?q=${topic}&hl=it&gl=IT&ceid=IT:it`);
+      const response = await fetch(url);
+      const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
+      items = [...xml.querySelectorAll("item")].map(item => {
+        const title = item.querySelector("title")?.textContent || "";
+        const sourceElement = item.querySelector("source");
+        return {
+          title: title.split(" - ").slice(0, -1).join(" - ").trim() || title,
+          link: item.querySelector("link")?.textContent || "#",
+          sourceUrl: sourceElement?.getAttribute("url") || "",
+          source: sourceElement?.textContent?.trim() || title.split(" - ").pop() || "Fonte non disponibile",
+          publishedAt: item.querySelector("pubDate")?.textContent || "",
+        };
+      });
+    }
+    await Promise.all(items.map(async item => {
+      const { title: newsTitle, link, sourceUrl, source, publishedAt } = item;
       const sourceKey = sourceUrl || source;
-      if ([...mutedWords].some(word => title.toLowerCase().includes(word)) || isMutedSource(sourceKey)) return;
+      if ([...mutedWords].some(word => newsTitle.toLowerCase().includes(word)) || isMutedSource(sourceKey)) return;
       const card = document.createElement("article");
       card.className = "col-12 col-lg-6";
       card.dataset.source = sourceKey;
-      card.innerHTML = `<div class="news-card"><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div><img class="news-image" src="fallback-news.svg" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"></div>`;
+      card.innerHTML = `<div class="news-card"><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"></div>`;
       newsContainer.appendChild(card);
       setupLongPress(card, sourceKey, source);
       try {
-        const detailRequest = fetch(`proxy.php?type=ogimage&url=${encodeURIComponent(link)}&source=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent(newsTitle)}`).then(result => result.json());
+        const detailRequest = item.image ? Promise.resolve({ reliability: "unknown", articleUrl: link }) : fetch(`proxy.php?type=ogimage&url=${encodeURIComponent(link)}&source=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent(newsTitle)}`).then(result => result.json());
         const detail = await Promise.race([detailRequest, new Promise((resolve, reject) => setTimeout(() => reject(new Error("timeout dettagli")), 5000))]);
         const image = detail.image || detail.fallbackImage;
         const imageElement = card.querySelector(".news-image");
@@ -169,4 +204,5 @@ async function loadNews() {
 
 renderTopics();
 renderMuteLists();
+renderPersonalSources();
 loadNews();
