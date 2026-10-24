@@ -58,8 +58,24 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); backgro
 .reliability-reliable { background: #2f9e63; }
 .reliability-unknown { background: #e3ad35; }
 .reliability-unreliable { background: #d64d4d; }
-.loading-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; align-content: center; gap: 1rem; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); }
-.loading-overlay p { margin: 0; }
+.news-card-item { animation: cardAppear .45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes cardAppear {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.news-card-skeleton { pointer-events: none; cursor: default; }
+.news-card-skeleton:hover { transform: none; box-shadow: var(--shadow); }
+.skeleton-image { width: 100%; height: 100%; background: linear-gradient(90deg, rgba(215, 210, 202, .35) 0%, rgba(255, 255, 255, .65) 50%, rgba(215, 210, 202, .35) 100%); background-size: 200% 100%; animation: skeletonShimmer 1.8s ease-in-out infinite; }
+.skeleton-line { border-radius: 6px; background: linear-gradient(90deg, rgba(206, 201, 190, .45) 0%, rgba(255, 255, 255, .8) 50%, rgba(206, 201, 190, .45) 100%); background-size: 200% 100%; animation: skeletonShimmer 1.8s ease-in-out infinite; }
+.skeleton-title-1 { height: 1.45rem; width: var(--skeleton-w1, 88%); max-width: 520px; margin-bottom: .6rem; }
+.skeleton-title-2 { height: 1.45rem; width: var(--skeleton-w2, 58%); max-width: 380px; margin-bottom: 1.2rem; }
+.skeleton-source-line { margin: auto 0 .4rem; height: .85rem; width: var(--skeleton-w3, 32%); max-width: 180px; }
+.skeleton-date-line { margin: 0; height: .75rem; width: var(--skeleton-w4, 22%); max-width: 130px; }
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 .mute-modal { border: 1px solid var(--border); background: var(--surface); }
 .mute-row { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; border-bottom: 1px solid var(--border); font-size: .92rem; }
 .remove-mute { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
@@ -74,6 +90,9 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); backgro
   .news-card, .news-copy { min-height: 190px; }
   .news-copy { padding: 1rem 1rem 1rem; }
   .card-title { margin-bottom: .8rem; font-size: 1.18rem; }
+  .skeleton-title-1,
+  .skeleton-title-2 { height: 1.15rem; }
+  .skeleton-title-1 { margin-bottom: .45rem; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -103,7 +122,8 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); backgro
   .news-card { background: rgba(60, 60, 60, .5); border-color: rgba(255, 255, 255, .12); }
   .news-image-wrap::after { background: linear-gradient(to right, rgba(44, 44, 44, .95) 0%, rgba(44, 44, 44, .55) 45%, rgba(44, 44, 44, .15) 100%); }
   .personal-button { background-color: var(--bar-bg); }
-  .loading-overlay { background: rgba(0, 0, 0, .94); }
+  .skeleton-line { background: linear-gradient(90deg, rgba(75, 75, 75, .5) 0%, rgba(120, 120, 120, .8) 50%, rgba(75, 75, 75, .5) 100%); background-size: 200% 100%; }
+  .skeleton-image { background: linear-gradient(90deg, rgba(50, 50, 50, .4) 0%, rgba(85, 85, 85, .65) 50%, rgba(50, 50, 50, .4) 100%); background-size: 200% 100%; }
   .modal-header, .modal-body, .modal-content { color: var(--text); }
   .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
   .form-control { border-color: var(--border); background: var(--surface-muted); color: var(--text); }
@@ -116,3 +136,15 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); backgro
   .news-image { filter: brightness(.7) saturate(1.05); }
   body { background: linear-gradient(160deg, #1a1d22 0%, #1c1c1c 50%, #1a211b 100%) fixed; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .news-card-item { animation: none !important; }
+  .skeleton-line,
+  .skeleton-image { animation: none !important; background: rgba(206, 201, 190, .45); }
+}
+
+@media (prefers-reduced-motion: reduce) and (prefers-color-scheme: dark) {
+  .skeleton-line,
+  .skeleton-image { background: rgba(75, 75, 75, .5); }
+}
+
