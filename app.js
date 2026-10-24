@@ -204,16 +204,16 @@ async function loadNews() {
       card.className = "col-12 col-lg-6 news-card-item";
       card.style.animationDelay = `${Math.min(index * 45, 500)}ms`;
       card.dataset.source = sourceKey;
-      card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div></div>`;
+      card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy" referrerpolicy="no-referrer"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div></div>`;
       newsContainer.appendChild(card);
       setupLongPress(card, sourceKey, source);
 
       (async () => {
         try {
-          const detailRequest = item.image ? Promise.resolve({ reliability: "unknown", articleUrl: link }) : fetch(`proxy.php?type=ogimage&url=${encodeURIComponent(link)}&source=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent(newsTitle)}`).then(result => result.json());
-          const detail = await Promise.race([detailRequest, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout dettagli")), 5000))]);
+          const detailRequest = fetch(`proxy.php?type=ogimage&url=${encodeURIComponent(link)}&source=${encodeURIComponent(sourceUrl)}&title=${encodeURIComponent(newsTitle)}`).then(result => result.json());
+          const detail = await Promise.race([detailRequest, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout dettagli")), 12000))]);
           if (loadId !== currentLoadId) return;
-          const image = detail.image || detail.fallbackImage;
+          const image = detail.image;
           const imageElement = card.querySelector(".news-image");
           const dot = card.querySelector(".reliability-dot");
           if (image) imageElement.src = image;
