@@ -168,7 +168,7 @@ async function loadNews() {
       const card = document.createElement("article");
       card.className = "col-12 col-lg-6";
       card.dataset.source = sourceKey;
-      card.innerHTML = `<div class="news-card"><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div></div>`;
+      card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div></div>`;
       newsContainer.appendChild(card);
       setupLongPress(card, sourceKey, source);
       try {
