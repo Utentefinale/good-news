@@ -152,6 +152,9 @@ function renderSkeletons(count = 6) {
   }).join("");
 }
 
+// Le immagini passano dal proxy per evitare hotlink protection e mixed content
+const imageProxyUrl = url => `proxy.php?type=image&url=${encodeURIComponent(url)}`;
+
 let currentLoadId = 0;
 
 async function loadNews() {
@@ -204,7 +207,7 @@ async function loadNews() {
       card.className = "col-12 col-lg-6 news-card-item";
       card.style.animationDelay = `${Math.min(index * 45, 500)}ms`;
       card.dataset.source = sourceKey;
-      card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image || "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy" referrerpolicy="no-referrer"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><button class="card-source card-source-button" type="button">${escapeHtml(source)} <span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><p class="card-date">${formatRelativeDate(publishedAt)}</p></div></div>`;
+      card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image ? imageProxyUrl(item.image) : "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy" referrerpolicy="no-referrer"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><div class="card-meta"><button class="card-source card-source-button" type="button"><span class="card-source-name">${escapeHtml(source)}</span><span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><span class="card-date">${formatRelativeDate(publishedAt)}</span></div></div></div>`;
       newsContainer.appendChild(card);
       setupLongPress(card, sourceKey, source);
 
@@ -216,7 +219,7 @@ async function loadNews() {
           const image = detail.image;
           const imageElement = card.querySelector(".news-image");
           const dot = card.querySelector(".reliability-dot");
-          if (image) imageElement.src = image;
+          if (image) imageElement.src = imageProxyUrl(image);
           imageElement.onerror = () => { imageElement.onerror = null; imageElement.src = "fallback-news.svg"; };
           if (detail.reliability) { dot.className = `reliability-dot reliability-${detail.reliability}`; dot.title = reliabilityLabels[detail.reliability] || reliabilityLabels.unknown; dot.setAttribute("aria-label", dot.title); dot.parentElement.querySelector(".reputation-tooltip").textContent = dot.title; }
           const articleLink = detail.articleUrl || link;
