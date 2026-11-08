@@ -157,8 +157,20 @@ function decodeGoogleNewsUrl($url) {
             $batchResp = curl_exec($ch);
             if (PHP_VERSION_ID < 80500) curl_close($ch);
 
-            if (!empty($batchResp) && preg_match('/\["garturlres","(https?:[^"]+)"/', $batchResp, $resMatch)) {
-                $decoded = json_decode('"' . $resMatch[1] . '"');
+                        // La risposta è JSON annidato: le virgolette interne sono escapate (\"garturlres\")
+            if (!empty($batchResp)) {
+                $decoded = null;
+                $chunks = preg_split('/\R\R/', $batchResp);
+                $outer = isset($chunks[1]) ? json_decode($chunks[1], true) : null;
+                if (is_array($outer) && isset($outer[0][2]) && is_string($outer[0][2])) {
+                    $innerRes = json_decode($outer[0][2], true);
+                    if (is_array($innerRes) && isset($innerRes[1]) && is_string($innerRes[1])) {
+                        $decoded = $innerRes[1];
+                    }
+                }
+                if (!$decoded && preg_match('/garturlres\\\\?",\\\\?"(https?:[^"\\\\]+)/', $batchResp, $resMatch)) {
+                    $decoded = $resMatch[1];
+                }
                 if ($decoded && stripos($decoded, 'google.com') === false) {
                     return $decoded;
                 }
