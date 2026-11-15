@@ -1,9 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111111"/>
-  <path d="M112 104h288v304H112z" fill="#ffffff"/>
-  <path d="M144 144h224v32H144zm0 64h160v24H144zm0 56h192v24H144z" fill="#111111"/>
-  <circle cx="256" cy="344" r="44" fill="#f2c94c"/>
-  <circle cx="241" cy="336" r="6" fill="#111111"/>
-  <circle cx="271" cy="336" r="6" fill="#111111"/>
-  <path d="M236 354c12 14 28 14 40 0" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb35c"/>
+      <stop offset="1" stop-color="#ff6f61"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".4" cy=".35" r=".8">
+      <stop offset="0" stop-color="#fff3a6"/>
+      <stop offset="1" stop-color="#ffc83d"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g stroke="#fff3c9" stroke-width="16" stroke-linecap="round" opacity=".9">
+    <path d="M256 70v34M128 120l24 24M384 120l-24 24M80 232h34M398 232h34"/>
+  </g>
+  <circle cx="256" cy="220" r="92" fill="url(#sun)"/>
+  <circle cx="226" cy="206" r="10" fill="#7a3b12"/>
+  <circle cx="286" cy="206" r="10" fill="#7a3b12"/>
+  <path d="M220 240c20 26 52 26 72 0" fill="none" stroke="#7a3b12" stroke-width="12" stroke-linecap="round"/>
+  <rect x="96" y="318" width="320" height="122" rx="22" fill="#fff"/>
+  <rect x="96" y="318" width="320" height="122" rx="22" fill="none" stroke="#111" stroke-opacity=".08" stroke-width="4"/>
+  <path d="M124 346h160v22H124z" fill="#111"/>
+  <path d="M124 386h110v12H124zm0 26h110v12H124zm148-26h120v12H272zm0 26h120v12H272z" fill="#9a9a9a"/>
 </svg>
