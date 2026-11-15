@@ -24,8 +24,8 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--surface); }
-body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); background: #d9d9d9; color: var(--text); }
+html { background: #d9d9d9; }
+body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); background: transparent; color: var(--text); }
 .site-header { background: transparent; }
 .header-title-bar { background: #000; padding: .22rem 0; }
 .brand-lockup { display: inline-flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; }
@@ -111,7 +111,8 @@ main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !importan
     --checker-base: #1c1c1c;
     --checker-line: transparent;
   }
-  html, body { background-color: var(--page-bg); }
+  html { background-color: #1a1a1a; }
+  body { background-color: transparent; }
   .site-header { background: transparent !important; }
   .header-title-bar { background: #000; }
   .mute-modal { background-color: var(--surface) !important; }
@@ -129,7 +130,7 @@ main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !importan
   .nav-tabs .nav-link.active { border-color: var(--border) var(--border) var(--surface); background: var(--surface); color: var(--text); }
   .card-title a:hover { color: var(--accent-hover); }
   .reputation-tooltip { box-shadow: 0 8px 22px rgba(0, 0, 0, .35); }
-  body { background: #1a1a1a; }
+  body { background: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
