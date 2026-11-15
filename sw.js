@@ -1,4 +1,4 @@
-const CACHE_NAME = "buone-notizie-v10";
+const CACHE_NAME = "buone-notizie-v11";
 const APP_SHELL = ["./", "./index.html", "./style.css", "./app.js", "./matrix.js", "./b097cf50bc.js", "./Fruity%20Kiwi.otf", "./app-icon.svg", "./fallback-news.svg", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
