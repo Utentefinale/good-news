@@ -1,4 +1,12 @@
-const topics = ["tecnologia", "scienza", "Italia", "Mondo", "Salute", "Personali"];
+const topics = ["Ultime notizie", "tecnologia", "scienza", "Italia", "Mondo", "Salute", "Personali"];
+const topicFeedUrls = {
+  "Ultime notizie": "https://news.google.com/rss?hl=it-IT&gl=IT&ceid=IT:it",
+  tecnologia: "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=it-IT&gl=IT&ceid=IT:it",
+  scienza: "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=it-IT&gl=IT&ceid=IT:it",
+  Italia: "https://news.google.com/rss/headlines/section/topic/NATION?hl=it-IT&gl=IT&ceid=IT:it",
+  Mondo: "https://news.google.com/rss/headlines/section/topic/WORLD?hl=it-IT&gl=IT&ceid=IT:it",
+  Salute: "https://news.google.com/rss/headlines/section/topic/HEALTH?hl=it-IT&gl=IT&ceid=IT:it",
+};
 const personalTopic = "Personali";
 const defaultWords = ["morto", "morti", "guerra", "guerre", "violenza", "ucciso", "uccisi", "rissa", "calcio", "sport", "addio", "morte"];
 const mutedWords = new Set(JSON.parse(localStorage.getItem("mutedWords") || JSON.stringify(defaultWords)));
@@ -168,7 +176,7 @@ async function loadNews() {
       const results = await Promise.all([...personalSources].map(source => fetch(`proxy.php?type=scrape&url=${encodeURIComponent(source)}`).then(response => response.json())));
       items = results.flatMap(result => result.items || []);
     } else {
-      const url = "proxy.php?url=" + encodeURIComponent(`https://news.google.com/rss/search?q=${topic}&hl=it&gl=IT&ceid=IT:it`);
+      const url = "proxy.php?url=" + encodeURIComponent(topicFeedUrls[topic]);
       const response = await fetch(url);
       const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
       items = [...xml.querySelectorAll("item")].map(item => {

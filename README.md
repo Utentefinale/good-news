@@ -4,7 +4,7 @@ Piccola web app che cerca notizie su Google News e mostra gli articoli, escluden
 
 ## Funzionalità
 
-- Argomenti disponibili: tecnologia, scienza, Italia, mondo e salute.
+- Argomenti disponibili: ultime notizie (predefinito), tecnologia, scienza, Italia, mondo, salute e siti personali.
 - Carousel di categorie con caricamento automatico all’apertura e al cambio pagina.
 - Modale a schede per gestire parole e siti silenziati, salvati localmente.
 - Immagini di anteprima recuperate dai metadati dell’articolo originale.
@@ -38,6 +38,43 @@ Poi visita [http://localhost:8000](http://localhost:8000) nel browser.
 | `style.css` | Stili, layout responsive e tema automatico chiaro/scuro. |
 | `app.js` | Ricerca, filtro e rendering delle card degli articoli. |
 | `proxy.php` | Recupero del feed e delle immagini Open Graph, evitando il logo di Google News. |
+
+## Come funziona
+
+### Categorie e feed Google News
+
+La prima categoria (`ULTIME NOTIZIE`) è quella caricata all'avvio. Ogni feed RSS è richiesto tramite `proxy.php?url=<url codificato>`:
+
+| Categoria | URL |
+| --- | --- |
+| Ultime notizie | `https://news.google.com/rss?hl=it-IT&gl=IT&ceid=IT:it` |
+| Tecnologia | `https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=it-IT&gl=IT&ceid=IT:it` |
+| Scienza | `.../topic/SCIENCE?...` |
+| Italia | `.../topic/NATION?...` |
+| Mondo | `.../topic/WORLD?...` |
+| Salute | `.../topic/HEALTH?...` |
+| Personali | Nessun feed Google: pagine dei siti aggiunti dall'utente, lette con `proxy.php?type=scrape`. |
+
+### Flusso
+
+1. `app.js` scarica il feed, lo interpreta come XML e ricava titolo, link, fonte e data da ogni `<item>`.
+2. Le notizie contenenti parole silenziate o provenienti da fonti silenziate sono scartate (parole, fonti e siti personali sono salvati in `localStorage`).
+3. Le card sono mostrate subito; per ognuna `proxy.php?type=ogimage` risolve l'URL originale dell'articolo (decodifica del link Google News, anche via RPC `batchexecute`), recupera l'immagine Open Graph e calcola l'indicatore di affidabilità della fonte.
+4. Le immagini passano da `proxy.php?type=image` per evitare hotlink protection e mixed content; in caso di errore si usa `fallback-news.svg`.
+5. Se il caricamento di una categoria è superato da una richiesta più recente, il risultato viene ignorato.
+
+### Endpoint di `proxy.php`
+
+| Parametro | Funzione |
+| --- | --- |
+| `url` | Scarica il feed RSS indicato. |
+| `type=ogimage` | Restituisce JSON con immagine, URL articolo e affidabilità. |
+| `type=image` | Inoltra l'immagine richiesta. |
+| `type=scrape` | Estrae gli articoli da un sito personale. |
+
+### PWA
+
+`sw.js` mette in cache la shell dell'app (`CACHE_NAME`, da incrementare a ogni modifica ai file statici) e `manifest.webmanifest` ne permette l'installazione.
 
 ## Uso
 
