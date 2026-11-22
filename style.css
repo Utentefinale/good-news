@@ -41,6 +41,10 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); backgro
 .personal-button:hover { border-color: var(--accent); color: var(--accent); }
 main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)) !important; }
 
+.news-intro { max-width: 46rem; margin: 0 auto 1rem; color: var(--text-muted); }
+.news-intro h1 { margin: 0 0 .25rem; color: var(--text); font-size: clamp(1.05rem, 2.4vw, 1.3rem); font-weight: 700; }
+.news-intro p { margin: 0; font-size: .85rem; }
+
 .news-card { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 0; padding: .6rem; border: 1px solid rgba(255, 255, 255, .6); border-radius: 14px; background: rgba(255, 255, 255, .42); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: 0 6px 20px rgba(43, 41, 34, .08); transition: transform .2s, box-shadow .2s; }
 .news-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(43, 41, 34, .14); }
 
