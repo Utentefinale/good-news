@@ -38,6 +38,7 @@ Poi visita [http://localhost:8000](http://localhost:8000) nel browser.
 | `style.css` | Stili, layout responsive e tema automatico chiaro/scuro. |
 | `app.js` | Ricerca, filtro e rendering delle card degli articoli. |
 | `proxy.php` | Recupero del feed e delle immagini Open Graph, evitando il logo di Google News. |
+| `sitemap.xml` | Sitemap della pagina principale, da inviare agli strumenti per webmaster. |
 
 ## Come funziona
 
@@ -75,6 +76,8 @@ La prima categoria (`ULTIME NOTIZIE`) è quella caricata all'avvio. Ogni feed RS
 ### PWA
 
 `sw.js` mette in cache la shell dell'app (`CACHE_NAME`, da incrementare a ogni modifica ai file statici) e `manifest.webmanifest` ne permette l'installazione.
+
+I metadati SEO e l'URL canonico sono definiti in `index.html`; se cambia il dominio o il percorso di pubblicazione, aggiornali insieme a `sitemap.xml`.
 
 ## Uso
 
