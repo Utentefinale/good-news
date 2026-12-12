@@ -84,3 +84,11 @@ I metadati SEO e l'URL canonico sono definiti in `index.html`; se cambia il domi
 1. Scorri il carousel centrale per cambiare categoria: le notizie si aggiornano automaticamente.
 2. Apri il pulsante con l’icona del volume silenziato per gestire parole e siti esclusi.
 3. Tieni premuta una card per silenziare direttamente la relativa fonte.
+
+## Licenza
+
+Copyright © 2026 [Dario Antonacci](https://darioantonacci.it).
+
+Il codice di questo progetto è rilasciato con licenza MIT: puoi vederlo, usarlo, copiarlo, modificarlo e ridistribuirlo, anche per scopi commerciali, **a condizione di mantenere sempre l'attribuzione all'autore originale, Dario Antonacci**, includendo l'avviso di copyright e il testo della licenza in ogni copia o parte sostanziale del software. Vedi il file [LICENSE](LICENSE) per il testo completo.
+
+I componenti di terze parti (Bootstrap, Font Awesome, font "Fruity Kiwi") restano soggetti alle rispettive licenze.
