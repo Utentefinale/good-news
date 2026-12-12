@@ -18,7 +18,7 @@ const reliabilityLabels = { reliable: "Fonte affidabile", unknown: "Affidabilita
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
-function syncThemeColor(event) { themeColor.content = event.matches ? "#000000" : "#ffffff"; }
+function syncThemeColor() { themeColor.content = "#111110"; }
 syncThemeColor(darkMode);
 darkMode.addEventListener("change", syncThemeColor);
 
@@ -213,7 +213,7 @@ async function loadNews() {
       const sourceKey = sourceUrl || source;
       const card = document.createElement("article");
       card.className = "col-12 col-lg-6 news-card-item";
-      card.style.animationDelay = `${Math.min(index * 45, 500)}ms`;
+      card.style.animationDelay = `${Math.min(index * 35, 350)}ms`;
       card.dataset.source = sourceKey;
       card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image ? imageProxyUrl(item.image) : "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy" referrerpolicy="no-referrer"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><div class="card-meta"><button class="card-source card-source-button" type="button"><span class="card-source-name">${escapeHtml(source)}</span><span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><span class="card-date">${formatRelativeDate(publishedAt)}</span></div></div></div>`;
       newsContainer.appendChild(card);
