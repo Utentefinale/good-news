@@ -7,6 +7,7 @@ Piccola web app che cerca notizie su Google News e mostra gli articoli, escluden
 - Argomenti disponibili: ultime notizie (predefinito), tecnologia, scienza, Italia, mondo, salute e siti personali.
 - Carousel di categorie con caricamento automatico all’apertura e al cambio pagina.
 - Modale a schede per gestire parole e siti silenziati, salvati localmente.
+- Swipe sulle card: a sinistra per condividere l'articolo, a destra per silenziare la fonte o una parola del titolo (solo nomi e verbi vengono proposti).
 - Immagini di anteprima recuperate dai metadati dell’articolo originale.
 - Descrizioni recuperate dalla pagina originale e indicatore conservativo dell’affidabilità della fonte.
 - Loader a tutto schermo durante il recupero delle notizie.
@@ -83,7 +84,7 @@ I metadati SEO e l'URL canonico sono definiti in `index.html`; se cambia il domi
 
 1. Scorri il carousel centrale per cambiare categoria: le notizie si aggiornano automaticamente.
 2. Apri il pulsante con l’icona del volume silenziato per gestire parole e siti esclusi.
-3. Tieni premuta una card per silenziare direttamente la relativa fonte.
+3. Tieni premuta una card per silenziare direttamente la relativa fonte, oppure scorri una card a destra per silenziare la fonte o una parola del titolo e a sinistra per condividerla.
 
 ## Licenza
 

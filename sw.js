@@ -1,5 +1,5 @@
-const CACHE_NAME = "buone-notizie-v14";
-const APP_SHELL = ["./", "./index.html", "./style.css", "./app.js", "./matrix.js", "./b097cf50bc.js", "./Fruity%20Kiwi.otf", "./app-icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./fallback-news.svg", "./manifest.webmanifest"];
+const CACHE_NAME = "buone-notizie-v15";
+const APP_SHELL = ["./", "./index.html", "./style.css", "./app.js", "./words.js", "./matrix.js", "./b097cf50bc.js", "./Fruity%20Kiwi.otf", "./app-icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./fallback-news.svg", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));

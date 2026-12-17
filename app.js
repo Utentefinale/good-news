@@ -133,6 +133,194 @@ document.getElementById("confirmMuteSourceBtn").addEventListener("click", () => 
     renderMuteLists(); loadNews();
   }
 });
+
+/* --- Swipe sulle card: sinistra = condividi, destra = silenzia --- */
+const SWIPE_THRESHOLD = 72;
+const SWIPE_SLOP = 10;
+const SWIPE_MAX = 120;
+const shareIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>`;
+const muteIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>`;
+
+let toastTimer;
+let toastUndoAction = null;
+function showToast(message, undoAction = null) {
+  const toast = document.getElementById("toast");
+  document.getElementById("toastText").textContent = message;
+  toastUndoAction = undoAction;
+  document.getElementById("toastUndo").hidden = !undoAction;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; toastUndoAction = null; }, 6000);
+}
+document.getElementById("toastUndo").addEventListener("click", () => {
+  document.getElementById("toast").hidden = true;
+  if (toastUndoAction) toastUndoAction();
+  toastUndoAction = null;
+});
+
+async function shareNews(title, url) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, url });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Link copiato");
+  } catch (error) {
+    showToast("Non riesco a condividere questo articolo");
+  }
+}
+
+let pendingMute = null;
+function openMuteDialog(item) {
+  pendingMute = item;
+  document.getElementById("swipeMuteNewsTitle").textContent = item.title;
+  document.getElementById("swipeMuteSourceName").textContent = item.source;
+  const candidates = GoodNewsWords.extractMuteCandidates(item.title);
+  const chips = document.getElementById("swipeMuteChips");
+  chips.innerHTML = candidates.map(candidate =>
+    `<button type="button" class="mute-chip" data-value="${escapeHtml(candidate.value)}">${escapeHtml(candidate.label)}</button>`).join("");
+  chips.querySelectorAll(".mute-chip").forEach(chip =>
+    chip.addEventListener("click", () => chooseMute("word", chip.dataset.value, chip.textContent)));
+  document.getElementById("swipeMuteNoWords").hidden = candidates.length > 0;
+  document.getElementById("swipeMuteWordsLabel").hidden = candidates.length === 0;
+  const dialog = document.getElementById("swipeMuteDialog");
+  dialog.showModal();
+  document.getElementById("swipeMuteSourceBtn").focus();
+}
+
+function chooseMute(type, value, label) {
+  document.getElementById("swipeMuteDialog").close();
+  const set = type === "word" ? mutedWords : mutedSources;
+  set.add(value);
+  saveState();
+  renderMuteLists();
+  const matches = type === "word"
+    ? card => GoodNewsWords.titleMatchesMutedWord(card.dataset.title, value)
+    : card => isMutedSource(card.dataset.source);
+  const removed = [];
+  document.querySelectorAll(".news-card-item").forEach(card => {
+    if (matches(card)) {
+      removed.push({ node: card, parent: card.parentNode, next: card.nextSibling });
+      card.remove();
+    }
+  });
+  const container = document.getElementById("newsContainer");
+  let emptyNote = null;
+  if (!container.querySelector(".news-card-item")) {
+    emptyNote = document.createElement("p");
+    emptyNote.className = "alert alert-info";
+    emptyNote.textContent = "Nessuna notizia trovata.";
+    container.appendChild(emptyNote);
+  }
+  const hidden = removed.length > 1 ? ` · ${removed.length} notizie nascoste` : "";
+  const message = type === "word"
+    ? `Silenzata la parola «${label}»${hidden}`
+    : `Silenzata la fonte ${label}${hidden}`;
+  showToast(message, () => {
+    set.delete(value);
+    saveState();
+    renderMuteLists();
+    if (emptyNote) emptyNote.remove();
+    [...removed].reverse().forEach(({ node, parent, next }) => parent.insertBefore(node, next));
+  });
+}
+document.getElementById("swipeMuteSourceBtn").addEventListener("click", () => {
+  if (pendingMute) chooseMute("source", pendingMute.sourceKey, pendingMute.source);
+});
+document.getElementById("swipeMuteCancel").addEventListener("click", () =>
+  document.getElementById("swipeMuteDialog").close());
+document.getElementById("swipeMuteDialog").addEventListener("click", event => {
+  const dialog = event.currentTarget;
+  const rect = dialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+});
+
+function setupSwipe(article, item) {
+  const wrap = article.querySelector(".swipe-wrap");
+  const inner = article.querySelector(".news-card");
+  let pointerId = null;
+  let startX = 0, startY = 0, deltaX = 0;
+  let locked = null;
+  let suppressClickUntil = 0;
+
+  const reset = () => {
+    inner.style.transform = "";
+    wrap.classList.remove("is-swiping", "is-armed");
+    wrap.removeAttribute("data-direction");
+    wrap.style.removeProperty("--swipe-progress");
+    pointerId = null;
+    locked = null;
+    deltaX = 0;
+  };
+
+  article.addEventListener("dragstart", event => event.preventDefault());
+  article.addEventListener("click", event => {
+    if (Date.now() < suppressClickUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
+  article.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button > 0) return;
+    if (event.target.closest("button")) return;
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+    deltaX = 0;
+    locked = null;
+  });
+
+  article.addEventListener("pointermove", event => {
+    if (event.pointerId !== pointerId) return;
+    if (document.querySelector("dialog[open], .modal.show")) { reset(); return; }
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!locked) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_SLOP) return;
+      locked = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (locked === "x") {
+        try { article.setPointerCapture(pointerId); } catch (error) { /* puntatore sintetico */ }
+        wrap.classList.add("is-swiping");
+      }
+    }
+    if (locked !== "x") return;
+    event.preventDefault();
+    deltaX = dx;
+    const clamped = Math.sign(dx) * (Math.min(Math.abs(dx), SWIPE_MAX) +
+      Math.max(0, Math.abs(dx) - SWIPE_MAX) * 0.25);
+    inner.style.transform = `translateX(${clamped}px)`;
+    wrap.dataset.direction = dx < 0 ? "left" : "right";
+    wrap.style.setProperty("--swipe-progress",
+      Math.min(Math.abs(dx) / SWIPE_THRESHOLD, 1));
+    wrap.classList.toggle("is-armed", Math.abs(dx) >= SWIPE_THRESHOLD);
+  });
+
+  const finish = event => {
+    if (event.pointerId !== pointerId) return;
+    const wasSwipe = locked === "x";
+    const triggered = wasSwipe && Math.abs(deltaX) >= SWIPE_THRESHOLD;
+    const direction = deltaX < 0 ? "left" : "right";
+    reset();
+    if (!wasSwipe) return;
+    suppressClickUntil = Date.now() + 400;
+    if (!triggered) return;
+    if (direction === "left") {
+      shareNews(item.title, article.querySelector(".card-title a").href);
+    } else {
+      openMuteDialog(item);
+    }
+  };
+  article.addEventListener("pointerup", finish);
+  article.addEventListener("pointercancel", finish);
+}
+
 document.addEventListener("click", event => {
   const source = event.target.closest(".card-source-button");
   document.querySelectorAll(".reputation-tooltip.is-visible").forEach(tooltip => tooltip.classList.remove("is-visible"));
@@ -197,7 +385,7 @@ async function loadNews() {
     const filteredItems = items.filter(item => {
       const { title: newsTitle, sourceUrl, source } = item;
       const sourceKey = sourceUrl || source;
-      return !([...mutedWords].some(word => newsTitle.toLowerCase().includes(word)) || isMutedSource(sourceKey));
+      return !([...mutedWords].some(word => GoodNewsWords.titleMatchesMutedWord(newsTitle, word)) || isMutedSource(sourceKey));
     });
 
     newsContainer.removeAttribute("aria-busy");
@@ -215,9 +403,11 @@ async function loadNews() {
       card.className = "col-12 col-lg-6 news-card-item";
       card.style.animationDelay = `${Math.min(index * 35, 350)}ms`;
       card.dataset.source = sourceKey;
-      card.innerHTML = `<div class="news-card"><div class="news-image-wrap"><img class="news-image" src="${escapeHtml(item.image ? imageProxyUrl(item.image) : "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy" referrerpolicy="no-referrer"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><div class="card-meta"><button class="card-source card-source-button" type="button"><span class="card-source-name">${escapeHtml(source)}</span><span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><span class="card-date">${formatRelativeDate(publishedAt)}</span></div></div></div>`;
+      card.dataset.title = newsTitle;
+      card.innerHTML = `<div class="swipe-wrap"><div class="swipe-action swipe-action-mute" aria-hidden="true">${muteIcon}<span>Silenzia</span></div><div class="swipe-action swipe-action-share" aria-hidden="true"><span>Condividi</span>${shareIcon}</div><div class="news-card"><div class="news-image-wrap"><img class="news-image" draggable="false" src="${escapeHtml(item.image ? imageProxyUrl(item.image) : "fallback-news.svg")}" alt="Immagine illustrativa: ${escapeHtml(newsTitle)}" loading="lazy" referrerpolicy="no-referrer"></div><div class="news-copy"><h2 class="card-title"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(newsTitle)}</a></h2><div class="card-meta"><button class="card-source card-source-button" type="button"><span class="card-source-name">${escapeHtml(source)}</span><span class="reliability-dot reliability-unknown" aria-hidden="true"></span><span class="reputation-tooltip">${reliabilityLabels.unknown}</span></button><span class="card-date">${formatRelativeDate(publishedAt)}</span></div></div></div></div>`;
       newsContainer.appendChild(card);
       setupLongPress(card, sourceKey, source);
+      setupSwipe(card, { title: newsTitle, source, sourceKey });
 
       (async () => {
         try {
