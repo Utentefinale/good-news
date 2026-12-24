@@ -54,6 +54,7 @@ function renderTopics() {
   const select = document.getElementById("topicSelect");
   select.innerHTML = topics.map((topic, index) => `<option value="${index}" ${index === activeTopic ? "selected" : ""}>${escapeHtml(topic.toUpperCase())}</option>`).join("");
   document.getElementById("personalBtn").classList.toggle("d-none", topics[activeTopic] !== personalTopic);
+  document.getElementById("compactCategoryLabel").textContent = topics[activeTopic].toUpperCase();
 }
 document.getElementById("topicSelect").addEventListener("change", event => selectTopic(Number(event.target.value)));
 
@@ -438,3 +439,33 @@ renderTopics();
 renderMuteLists();
 renderPersonalSources();
 loadNews();
+
+// Barre compatte allo scroll (stile Safari): la top bar si rimpicciolisce
+// ancora e la bottom bar lascia solo la categoria corrente; toccandola
+// torna normale, in cima si riespande da sola.
+(() => {
+  const footer = document.querySelector(".glass-footer");
+  const compactBtn = document.getElementById("compactCategoryBtn");
+  let ticking = false;
+  let expandUntilY = -1;
+  const syncBars = () => {
+    ticking = false;
+    const y = window.scrollY;
+    document.body.classList.toggle("is-scrolled", y > 70);
+    if (y < 24) {
+      footer.classList.remove("is-compact");
+      expandUntilY = -1;
+    } else if (y > 70 && y > expandUntilY) {
+      footer.classList.add("is-compact");
+    }
+  };
+  window.addEventListener("scroll", () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(syncBars); }
+  }, { passive: true });
+  compactBtn.addEventListener("click", () => {
+    footer.classList.remove("is-compact");
+    // Resta espansa finché non si scorre ancora un po' verso il basso.
+    expandUntilY = window.scrollY + 48;
+  });
+  syncBars();
+})();

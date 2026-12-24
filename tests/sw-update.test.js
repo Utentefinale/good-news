@@ -73,7 +73,7 @@ const caches = {
   };
 
   const code = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
-  assert.ok(code.includes("buone-notizie-v16"), "cache v16");
+  assert.ok(code.includes("buone-notizie-v17"), "cache v17");
   assert.ok(!code.includes("manifest.webmanifest\""), "niente manifest.webmanifest in APP_SHELL");
   assert.ok(!code.includes(".addAll("), "niente cache.addAll");
   vm.runInNewContext(code, { self, caches, fetch: fetchMock, URL, console });
@@ -87,19 +87,19 @@ const caches = {
   // Install con un 404 nell'app shell: deve riuscire lo stesso.
   await fire("install", {});
   assert.ok(skipWaitingCalled, "skipWaiting chiamato");
-  const newCache = cacheStores.get("buone-notizie-v16");
-  assert.ok(newCache, "cache v16 creata");
+  const newCache = cacheStores.get("buone-notizie-v17");
+  assert.ok(newCache, "cache v17 creata");
   assert.ok(!(await newCache.match("./manifest.json")), "404 non messo in cache");
   assert.strictEqual(
     await (await newCache.match("./index.html")).text(),
     "NUOVO INDEX CON SWIPE",
-    "nuovo index in cache v16"
+    "nuovo index in cache v17"
   );
 
   // Activate: vecchia cache cancellata, claim chiamato.
   await fire("activate", {});
   assert.ok(claimCalled, "clients.claim chiamato");
-  assert.deepStrictEqual(await caches.keys(), ["buone-notizie-v16"]);
+  assert.deepStrictEqual(await caches.keys(), ["buone-notizie-v17"]);
 
   const fireFetch = async (request) => {
     let responded;
@@ -114,7 +114,7 @@ const caches = {
   const onlineResponse = await fireFetch({ ...navRequest });
   assert.strictEqual(await onlineResponse.text(), "NUOVO INDEX CON SWIPE");
 
-  // Navigazione offline: fallback alla cache v16.
+  // Navigazione offline: fallback alla cache v17.
   online = false;
   const offlineResponse = await fireFetch({ ...navRequest });
   assert.strictEqual(await offlineResponse.text(), "NUOVO INDEX CON SWIPE");
