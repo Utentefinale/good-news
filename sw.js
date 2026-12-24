@@ -1,6 +1,6 @@
 // Service worker di Solo buone notizie.
 //
-// Percorso di aggiornamento (v16): l'installazione è tollerante — ogni asset
+// Percorso di aggiornamento (v17): l'installazione è tollerante — ogni asset
 // dell'app shell viene scaricato e messo in cache singolarmente, quindi un
 // singolo 404 (come manifest.webmanifest su IIS/Aruba, che non serve quella
 // estensione) non blocca più l'installazione del nuovo service worker.
@@ -10,12 +10,12 @@
 // fallback offline dalla cache); immagini e font sono cache-first.
 // I dati utente in localStorage non vengono mai toccati.
 
-const CACHE_NAME = "buone-notizie-v16";
+const CACHE_NAME = "buone-notizie-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=16",
-  "./app.js?v=10",
+  "./style.css?v=17",
+  "./app.js?v=11",
   "./words.js?v=1",
   "./matrix.js?v=16",
   "./b097cf50bc.js",

@@ -40,11 +40,16 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-editorial); backgro
 
 /* Masthead */
 .site-header { background: transparent; }
-.header-title-bar { background: #111110; padding: calc(env(safe-area-inset-top, 0px) + .65rem) 1rem .65rem; }
-.brand-lockup { display: inline-flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; min-height: 44px; }
+.header-title-bar { background: #111110; padding: calc(env(safe-area-inset-top, 0px) + .3rem) 1rem .3rem; transition: padding .28s cubic-bezier(.23, 1, .32, 1); }
+.brand-lockup { display: inline-flex; align-items: center; gap: .45rem; color: #fff; text-decoration: none; min-height: 36px; transition: min-height .28s cubic-bezier(.23, 1, .32, 1), gap .28s cubic-bezier(.23, 1, .32, 1); }
 .brand-lockup:hover { color: #fff; }
-.brand-icon { width: 30px; height: 30px; border-radius: 8px; }
-.brand-name { font-family: "Fruity Kiwi", var(--font-editorial); font-size: 1rem; font-weight: 700; letter-spacing: .12em; color: #fff; line-height: 1.2; }
+.brand-icon { width: 22px; height: 22px; border-radius: 6px; transition: width .28s cubic-bezier(.23, 1, .32, 1), height .28s cubic-bezier(.23, 1, .32, 1); }
+.brand-name { font-family: "Fruity Kiwi", var(--font-editorial); font-size: .82rem; font-weight: 700; letter-spacing: .12em; color: #fff; line-height: 1.2; transition: font-size .28s cubic-bezier(.23, 1, .32, 1); }
+/* Scrollando, la top bar si rimpicciolisce ancora */
+body.is-scrolled .header-title-bar { padding-top: calc(env(safe-area-inset-top, 0px) + .15rem); padding-bottom: .15rem; }
+body.is-scrolled .brand-lockup { min-height: 28px; gap: .35rem; }
+body.is-scrolled .brand-icon { width: 16px; height: 16px; }
+body.is-scrolled .brand-name { font-size: .68rem; }
 
 /* Intro: one display size, clear hierarchy */
 main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !important; }
@@ -100,7 +105,7 @@ main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !importan
 }
 
 /* Bottom control bar: the one place translucency earns its keep */
-.glass-footer { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + .75rem); z-index: 1030; transform: translateX(-50%); width: min(560px, calc(100% - 1.5rem)); padding: .5rem; border: 1px solid var(--border); border-radius: 999px; background: rgba(250, 249, 246, .88); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: var(--shadow-bar); }
+.glass-footer { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + .75rem); z-index: 1030; transform: translateX(-50%); width: min(560px, calc(100% - 1.5rem)); padding: .5rem; transition: width .32s cubic-bezier(.23, 1, .32, 1), padding .32s cubic-bezier(.23, 1, .32, 1); border: 1px solid var(--border); border-radius: 999px; background: rgba(250, 249, 246, .88); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: var(--shadow-bar); }
 .glass-footer-inner { display: flex; align-items: center; justify-content: center; column-gap: .5rem; }
 .topic-select { flex: 1 1 auto; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: .15rem 2.2rem .15rem 1.1rem; border: 1px solid var(--border); border-radius: 999px; background-color: var(--surface-raised); color: var(--text); font-family: var(--font-ui); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; background-size: 14px 10px; }
 .mute-button,
@@ -231,4 +236,21 @@ main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !importan
   .swipe-wrap, .swipe-action svg, .mute-source-choice, .mute-chip { transition: none !important; }
   .mute-sheet[open], .toast { animation: none !important; }
   .news-card-item:hover .swipe-wrap { transform: none; }
+}
+
+/* Bottom bar compatta allo scroll, stile Safari: resta solo la categoria
+   corrente, toccandola i controlli tornano normali. */
+.compact-category { display: none; }
+.glass-footer.is-compact { width: fit-content; max-width: calc(100% - 3rem); padding: .25rem; }
+.glass-footer.is-compact .topic-select,
+.glass-footer.is-compact .mute-button,
+.glass-footer.is-compact .personal-button { display: none !important; }
+.glass-footer.is-compact .compact-category { display: grid; place-items: center; min-width: 132px; min-height: 44px; padding: .35rem 1.4rem; border: 0; border-radius: 999px; background: transparent; color: var(--text); font-family: var(--font-ui); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; cursor: pointer; animation: compactIn .28s cubic-bezier(.23, 1, .32, 1); }
+@keyframes compactIn {
+  0% { opacity: 0; transform: scale(.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-title-bar, .brand-lockup, .brand-icon, .brand-name, .glass-footer { transition: none !important; }
+  .glass-footer.is-compact .compact-category { animation: none !important; }
 }
