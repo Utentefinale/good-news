@@ -1,6 +1,6 @@
 // Service worker di Solo buone notizie.
 //
-// Percorso di aggiornamento (v17): l'installazione è tollerante — ogni asset
+// Percorso di aggiornamento (v18): l'installazione è tollerante — ogni asset
 // dell'app shell viene scaricato e messo in cache singolarmente, quindi un
 // singolo 404 (come manifest.webmanifest su IIS/Aruba, che non serve quella
 // estensione) non blocca più l'installazione del nuovo service worker.
@@ -10,7 +10,7 @@
 // fallback offline dalla cache); immagini e font sono cache-first.
 // I dati utente in localStorage non vengono mai toccati.
 
-const CACHE_NAME = "buone-notizie-v17";
+const CACHE_NAME = "buone-notizie-v18";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -25,6 +25,8 @@ const APP_SHELL = [
   "./icon-512.png",
   "./apple-touch-icon.png",
   "./fallback-news.svg",
+  "./stats.js?v=1",
+  "./privacy.html",
   "./manifest.json"
 ];
 
@@ -99,6 +101,7 @@ self.addEventListener("fetch", event => {
 
   // Il proxy notizie è dinamico: mai in cache, sempre rete.
   // (Le immagini via proxy restano cache-first qui sotto.)
+  if (url.pathname.endsWith("/stats.php")) return;
   if (url.pathname.endsWith("/proxy.php") &&
       url.searchParams.get("type") !== "image") {
     return;

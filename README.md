@@ -93,3 +93,7 @@ Copyright © 2026 [Dario Antonacci](https://darioantonacci.it).
 Il codice di questo progetto è rilasciato con licenza MIT: puoi vederlo, usarlo, copiarlo, modificarlo e ridistribuirlo, anche per scopi commerciali, **a condizione di mantenere sempre l'attribuzione all'autore originale, Dario Antonacci**, includendo l'avviso di copyright e il testo della licenza in ogni copia o parte sostanziale del software. Vedi il file [LICENSE](LICENSE) per il testo completo.
 
 I componenti di terze parti (Bootstrap, Font Awesome, font "Fruity Kiwi") restano soggetti alle rispettive licenze.
+
+## Statistiche aggregate
+
+Vedi [STATS.md](STATS.md): conteggi aperture senza identificatori, dashboard privata e accesso report quotidiano.

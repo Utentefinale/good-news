@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const client = fs.readFileSync(__dirname + '/../stats.js', 'utf8');
+const server = fs.readFileSync(__dirname + '/../stats.php', 'utf8');
+const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
+assert.match(client, /doNotTrack/);
+assert.match(client, /globalPrivacyControl/);
+assert.doesNotMatch(client, /localStorage|sessionStorage|document\.cookie|userAgent/);
+assert.match(server, /App_Data/);
+assert.match(server, /RETENTION_DAYS = 730/);
+assert.match(server, /last_7_days/);
+assert.match(server, /last_28_days/);
+assert.doesNotMatch(server, /REMOTE_ADDR/);
+assert.match(sw, /buone-notizie-v18/);
+assert.match(sw, /stats\.php/);
+console.log('stats tests ok');

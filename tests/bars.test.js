@@ -17,5 +17,5 @@ assert.ok(css.includes("prefers-reduced-motion"), "reduced motion rispettato");
 assert.ok(js.includes("compactCategoryLabel\").textContent = topics[activeTopic]"), "categoria sempre corretta");
 assert.ok(js.includes('footer.classList.add("is-compact")'), "compattamento allo scroll");
 assert.ok(js.includes('footer.classList.remove("is-compact")'), "riespansione tocco/cima");
-assert.ok(sw.includes("buone-notizie-v17"), "service worker v17");
+assert.ok(sw.includes("buone-notizie-v18"), "service worker v18");
 console.log("bars.test.js: tutti i controlli passati");
