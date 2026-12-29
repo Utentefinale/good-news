@@ -105,7 +105,7 @@ main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !importan
 }
 
 /* Bottom control bar: the one place translucency earns its keep */
-.glass-footer { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + .75rem); z-index: 1030; transform: translateX(-50%); width: min(560px, calc(100% - 1.5rem)); padding: .5rem; transition: width .32s cubic-bezier(.23, 1, .32, 1), padding .32s cubic-bezier(.23, 1, .32, 1); border: 1px solid var(--border); border-radius: 999px; background: rgba(250, 249, 246, .88); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: var(--shadow-bar); }
+.glass-footer { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + .75rem); z-index: 1030; transform: translateX(-50%); width: calc(100% - 1.5rem); max-width: 560px; padding: .5rem; transition: max-width .42s cubic-bezier(.23, 1, .32, 1), padding .42s cubic-bezier(.23, 1, .32, 1), bottom .42s cubic-bezier(.23, 1, .32, 1); border: 1px solid var(--border); border-radius: 999px; background: rgba(250, 249, 246, .88); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: var(--shadow-bar); }
 .glass-footer-inner { display: flex; align-items: center; justify-content: center; column-gap: .5rem; }
 .topic-select { flex: 1 1 auto; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: .15rem 2.2rem .15rem 1.1rem; border: 1px solid var(--border); border-radius: 999px; background-color: var(--surface-raised); color: var(--text); font-family: var(--font-ui); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; background-size: 14px 10px; }
 .mute-button,
@@ -238,19 +238,27 @@ main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)) !importan
   .news-card-item:hover .swipe-wrap { transform: none; }
 }
 
-/* Bottom bar compatta allo scroll, stile Safari: resta solo la categoria
-   corrente, toccandola i controlli tornano normali. */
+/* Bottom bar compatta allo scroll, stile Safari: si restringe con
+   un'animazione fluida fino a lasciare solo la categoria corrente in
+   una pillola piccola; toccandola i controlli tornano normali. */
 .compact-category { display: none; }
-.glass-footer.is-compact { width: fit-content; max-width: calc(100% - 3rem); padding: .25rem; }
+.glass-footer.is-compact { max-width: 168px; padding: .18rem; bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem); animation: compactBar .42s cubic-bezier(.23, 1, .32, 1); }
 .glass-footer.is-compact .topic-select,
 .glass-footer.is-compact .mute-button,
 .glass-footer.is-compact .personal-button { display: none !important; }
-.glass-footer.is-compact .compact-category { display: grid; place-items: center; min-width: 132px; min-height: 44px; padding: .35rem 1.4rem; border: 0; border-radius: 999px; background: transparent; color: var(--text); font-family: var(--font-ui); font-size: .85rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; cursor: pointer; animation: compactIn .28s cubic-bezier(.23, 1, .32, 1); }
+.glass-footer.is-compact .compact-category { display: grid; place-items: center; width: 100%; min-width: 0; min-height: 32px; padding: .2rem .8rem; border: 0; border-radius: 999px; background: transparent; color: var(--text); font-family: var(--font-ui); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; cursor: pointer; animation: compactIn .42s cubic-bezier(.23, 1, .32, 1); }
+.glass-footer.is-compact .compact-category span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@keyframes compactBar {
+  0% { transform: translateX(-50%) scale(1.05); }
+  60% { transform: translateX(-50%) scale(.97); }
+  100% { transform: translateX(-50%) scale(1); }
+}
 @keyframes compactIn {
-  0% { opacity: 0; transform: scale(.92); }
-  100% { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: scale(.72) translateY(5px); }
+  60% { opacity: 1; transform: scale(1.04) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .header-title-bar, .brand-lockup, .brand-icon, .brand-name, .glass-footer { transition: none !important; }
-  .glass-footer.is-compact .compact-category { animation: none !important; }
+  .glass-footer.is-compact, .glass-footer.is-compact .compact-category { animation: none !important; }
 }
