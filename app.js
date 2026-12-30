@@ -469,3 +469,56 @@ loadNews();
   });
   syncBars();
 })();
+
+
+// Specchietto installazione: solo se non già installata, chiusura con
+// X / "Non ora" / tocco fuori, animazione di uscita, silenzio 14 giorni.
+(() => {
+  const KEY = "sbn-install-dismissed-until";
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (standalone) return;
+  try { if (Date.now() < Number(localStorage.getItem(KEY) || 0)) return; } catch (e) {}
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; });
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const banner = document.createElement("div");
+  banner.className = "install-banner";
+  banner.setAttribute("role", "dialog");
+  banner.setAttribute("aria-label", "Installa Solo buone notizie come app");
+  banner.innerHTML =
+    '<div class="install-banner-head"><div>' +
+    '<div class="install-banner-title">Non perderti la dose di oggi</div>' +
+    '<div class="install-banner-text">Installala come app e ritrova le buone notizie del mattino sempre lì, a portata di pollice.</div>' +
+    (isIOS ? '<div class="install-banner-steps">Tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</div>' : '') +
+    '</div><button class="install-banner-close" aria-label="Chiudi">×</button></div>' +
+    '<div class="install-banner-actions">' +
+    (isIOS ? '' : '<button class="install-banner-primary">Installa gratis</button>') +
+    '<button class="install-banner-later">Non ora</button></div>';
+  document.body.appendChild(banner);
+  requestAnimationFrame(() => requestAnimationFrame(() => banner.classList.add("is-visible")));
+  let closed = false;
+  const close = () => {
+    if (closed) return; closed = true;
+    try { localStorage.setItem(KEY, String(Date.now() + 14 * 24 * 3600 * 1000)); } catch (e) {}
+    banner.classList.remove("is-visible");
+    banner.classList.add("is-leaving");
+    document.removeEventListener("pointerdown", outside, true);
+    setTimeout(() => banner.remove(), 380);
+  };
+  const outside = (e) => { if (!banner.contains(e.target)) close(); };
+  document.addEventListener("pointerdown", outside, true);
+  banner.querySelector(".install-banner-close").addEventListener("click", close);
+  banner.querySelector(".install-banner-later").addEventListener("click", close);
+  const primary = banner.querySelector(".install-banner-primary");
+  if (primary) primary.addEventListener("click", async () => {
+    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; close(); }
+    else {
+      const steps = document.createElement("div");
+      steps.className = "install-banner-steps";
+      steps.innerHTML = "Apri il menu <b>⋮</b> del browser e scegli <b>Installa app</b> (o <b>Aggiungi alla schermata Home</b>).";
+      banner.querySelector(".install-banner-head > div").appendChild(steps);
+      primary.remove();
+    }
+  });
+  window.addEventListener("appinstalled", close);
+})();

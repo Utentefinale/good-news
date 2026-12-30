@@ -7,7 +7,8 @@ declare(strict_types=1);
 // contenuti, fonti o preferenze. IP/UA sono letti solo in memoria per
 // filtro bot prudente e non vengono mai scritti o loggati da questo file.
 
-const SETUP_TOKEN_SHA256 = 'c95a74e38769ad83c4b5b01bb3acba665b71d627789d727f5e99ca51c1ca9615';
+const SETUP_TOKEN_SHA256 = 'd7f5eff335e88a891fe589a6129b8230e7a79057a44469d76dce0542bf1319a1';
+const LINK_KEY_SHA256 = '19fe2363c95938f59078ac941fce894901b11f2bbe47cbe88a8c5ab4fefe2a63';
 const RETENTION_DAYS = 730;
 const MAX_OPENS_PER_MINUTE = 600;
 
@@ -139,6 +140,11 @@ function authenticated(array $cfg): bool {
     if (!ctype_digit($exp) || (int)$exp < time()) return false;
     return hash_equals(hash_hmac('sha256',$exp,(string)$cfg['session_secret']), $sig);
 }
+function link_authorized(): bool {
+    $k = $_GET['k'] ?? '';
+    if (!is_string($k) || $k === '') return false;
+    return hash_equals(LINK_KEY_SHA256, hash('sha256', $k));
+}
 function bearer_authorized(array $cfg): bool {
     if (empty($cfg['read_token_hash'])) return false;
     $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
@@ -177,7 +183,7 @@ function page(string $body): void {
 function handle_get(): void {
     $cfg = config();
     if (($_GET['format'] ?? '') === 'json') {
-        if (!authenticated($cfg) && !bearer_authorized($cfg)) json_out(['ok'=>false,'error'=>'unauthorized'],401);
+        if (!authenticated($cfg) && !bearer_authorized($cfg) && !link_authorized()) json_out(['ok'=>false,'error'=>'unauthorized'],401);
         json_out(['ok'=>true,'summary'=>summary()]);
     }
     $notice = '';
@@ -218,7 +224,7 @@ function handle_get(): void {
           .'<label>Nuova password<input type="password" name="password" autocomplete="new-password" minlength="12" required></label>'
           .'<button>Attiva</button></form>');
     }
-    if (!authenticated($cfg)) {
+    if (!authenticated($cfg) && !link_authorized()) {
         page('<h1>Statistiche private</h1>'.($notice?'<p>'.h($notice).'</p>':'')
           .'<form method="post"><input type="hidden" name="action" value="login">'
           .'<label>Password<input type="password" name="password" autocomplete="current-password" required></label>'
