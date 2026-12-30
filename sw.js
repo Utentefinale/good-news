@@ -10,7 +10,7 @@
 // fallback offline dalla cache); immagini e font sono cache-first.
 // I dati utente in localStorage non vengono mai toccati.
 
-const CACHE_NAME = "buone-notizie-v21";
+const CACHE_NAME = "buone-notizie-v22";
 const APP_SHELL = [
   "./",
   "./index.html",
